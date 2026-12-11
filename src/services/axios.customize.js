@@ -1,38 +1,39 @@
 import axios from "axios";
 
-// Set config defaults when creating the instance
 const instance = axios.create({
     baseURL: import.meta.env.VITE_BACKEND_URL
 });
 
-// Alter defaults after instance has been created
-// instance.defaults.headers.common['Authorization'] = AUTH_TOKEN;
+const PUBLIC_PATHS = ["/login", "/register"];
 
-
-// Add a request interceptor
+// Attach the access token to every request
 instance.interceptors.request.use(function (config) {
-    if (typeof window !== "undefined" && window && window.localStorage && window.localStorage.getItem('access_token')) {
-        config.headers.Authorization = 'Bearer ' + window.localStorage.getItem('access_token');
+    const token = typeof window !== "undefined" ? window.localStorage.getItem('access_token') : null;
+    if (token) {
+        config.headers.Authorization = 'Bearer ' + token;
     }
-    // Do something before request is sent
     return config;
 }, function (error) {
-    // Do something with request error
     return Promise.reject(error);
 });
 
-
-// Add a response interceptor
+// Success: return the JSON body ({ data, message, ... })
+// Error: return the error body too, so callers can read res.message
 instance.interceptors.response.use(function (response) {
-    // Any status code that lie within the range of 2xx cause this function to trigger
-    // Do something with response data
     if (response.data && response.data.data) return response.data;
     return response;
 }, function (error) {
-    // Any status codes that falls outside the range of 2xx cause this function to trigger
-    // Do something with response error
+    const status = error.response?.status;
+    const url = error.config?.url || "";
 
-    // debugger
+    // Token missing / invalid / expired: clear it and go to the login page
+    if (status === 401 && !url.includes("/login") && typeof window !== "undefined") {
+        window.localStorage.removeItem('access_token');
+        if (!PUBLIC_PATHS.includes(window.location.pathname)) {
+            window.location.href = "/login?expired=1";
+        }
+    }
+
     if (error.response && error.response.data) return error.response.data;
     return Promise.reject(error);
 });

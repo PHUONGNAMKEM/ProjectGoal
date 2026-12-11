@@ -13,12 +13,12 @@ export enum Rank {
     WARLORD = "WARLORD"
 }
 
-
 export interface User {
     idUser: number;
     username: string;
     email: string;
     point: number;
-    rank: Rank;
-    role: Role;
+    rank: Rank | string;
+    role: Role | string;
+    createdAt?: string;
 }

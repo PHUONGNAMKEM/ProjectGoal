@@ -1,346 +1,249 @@
-// import axios from "axios";
 import { RcFile } from "antd/es/upload";
 import { GoalType } from "../types/Goal/GoalType";
-import { TaskType } from "../types/TaskType";
+import { User } from "../types/UserType";
 import axios from "./axios.customize";
-import { AxiosResponse } from "axios";
-import dayjs, { Dayjs } from "dayjs";
+import { Dayjs } from "dayjs";
 
+/**
+ * Every call resolves (it does not throw on HTTP errors):
+ * - success: { data, message, ... } -> use res.data
+ * - error:   { message, ... }       -> res.data is empty, show res.message
+ */
+export interface ApiResult<T = unknown> {
+    data?: T;
+    message?: string;
+    success?: boolean;
+    statusCode?: number;
+    error?: string;
+}
+const asResult = <T,>(request: Promise<unknown>) => request as Promise<ApiResult<T>>;
+
+// Users (old admin screens)
 const createUserAPI = (username: string, email: string, password: string) => {
-    const URL_BACKEND = "/api/user";
-    const data = {
-        fullName: username,
-        email: email,
-        password: password,
-    }
-
-    return axios.post(URL_BACKEND, data)
+    return axios.post("/api/user", { fullName: username, email, password })
 }
 
 const updateUserAPI = (_id: string, fullName: string, phone: string) => {
-    const URL_BACKEND = "/api/user";
-    const data = {
-        _id: _id,
-        fullName: fullName,
-        phone: phone
-    }
-
-    return axios.put(URL_BACKEND, data)
+    return axios.put("/api/user", { _id, fullName, phone })
 }
 
 const deleteUserAPI = (_id: string) => {
-    const URL_BACKEND = `/api/user/${_id}`;
-    return axios.delete(URL_BACKEND)
+    return axios.delete(`/api/user/${_id}`)
 }
 
 const fetchUserAPI = (current: string, pageSize: string) => {
-    const URL_BACKEND = `/api/user?current=${current}&pageSize=${pageSize}`;
-    return axios.get(URL_BACKEND)
+    return axios.get(`/api/user?current=${current}&pageSize=${pageSize}`)
 }
 
-// const handleUploadFile = (file, folder) => {
-//     const URL_BACKEND = "/api/file/upload";
-
-//     let config = {
-//         headers: {
-//             "upload-type": folder,
-//             "Content-Type": "multipart/form-data"
-//         }
-//     }
-
-//     const bodyFormData = new FormData();
-//     bodyFormData.append("fileImg", file);
-
-//     return axios.post(URL_BACKEND, bodyFormData, config)
-// }
-
-// const updateUserAvatarAPI = (avatar, _id, fullName, phone) => {
-//     const URL_BACKEND = "/api/user";
-//     const data = {
-//         _id: _id,
-//         avatar: avatar,
-//         fullName, phone
-//     }
-
-//     return axios.put(URL_BACKEND, data)
-// }
-
+// Authentication & account
 const registerUserAPI = (username: string, email: string, password: string) => {
-    const URL_BACKEND = "/api/user/register";
-    const data = {
-        username,
-        email,
-        password,
-    }
-
-    return axios.post(URL_BACKEND, data)
+    return asResult(axios.post("/api/user/register", { username, email, password }));
 }
 
-const loginAPI = (email: string, password: string) => {
-    const URL_BACKEND = "/api/login";
-    const data = {
-        username: email,
-        password: password,
-        // delay: 2000
-    }
-
-    return axios.post(URL_BACKEND, data)
+const loginAPI = (username: string, password: string) => {
+    return asResult<{ access_token: string; user: User }>(axios.post("/api/login", { username, password }));
 }
 
 const getAccountAPI = () => {
-    const URL_BACKEND = "/api/account";
-    return axios.get(URL_BACKEND)
+    return asResult<{ user: User }>(axios.get("/api/account"));
 }
 
 const logoutAPI = () => {
-    const URL_BACKEND = "/api/logout";
-    return axios.post(URL_BACKEND)
+    return asResult(axios.post("/api/logout"));
+}
+
+const updateAccountAPI = (username: string, email: string) => {
+    return asResult<{ user: User }>(axios.put("/api/account", { username, email }));
+}
+
+const changePasswordAPI = (currentPassword: string, newPassword: string) => {
+    return asResult<{ changed: boolean }>(axios.put("/api/account/password", { currentPassword, newPassword }));
 }
 
 // Goal
 const fetchGoalAPI = () => {
-    const URL_BACKEND = "/api/goal";
-    return axios.get(URL_BACKEND)
+    return asResult<GoalType[]>(axios.get("/api/goal"));
 }
 
-const getGoalByIdAPI = (idGoal: string | undefined) => {
-    const URL_BACKEND = `/api/goal/${idGoal}`;
-    return axios.get(URL_BACKEND)
+const getGoalByIdAPI = (idGoal: string | number | undefined) => {
+    return asResult<GoalType>(axios.get(`/api/goal/${idGoal}`));
 }
 
 const deleteGoalAPI = (id: number) => {
-    const URL_BACKEND = `/api/goal/${id}`;
-    return axios.delete(URL_BACKEND)
+    return asResult<GoalType>(axios.delete(`/api/goal/${id}`));
 }
 
-// const createGoalAPI = (title, description, startDate, endDate, isPublic) => {
-//     const URL_BACKEND = "/api/goal";
-//     const data = {
-//         title, description, startDate, endDate, isPublic
-//     }
-
-//     return axios.post(URL_BACKEND, data)
-// }
-
-interface GoalResponse {
-    data: GoalType;
-    message: string;
-    success: boolean;
-    statusCode: number;
-}
-
-const createGoalAPI = (title: string, description: string, startDate: string, endDate: string, isPublic: boolean, fileNameBackground: RcFile | null): Promise<GoalResponse> => {
-    const URL_BACKEND = "/api/goal/upload";
-
-    let config = {
-        headers: {
-            // "folder-upload": folder,
-            "Content-Type": "multipart/form-data"
-        }
-    }
-
+const createGoalAPI = (title: string, description: string, startDate: string, endDate: string, isPublic: boolean, fileNameBackground: RcFile | null) => {
     const bodyFormData = new FormData();
     bodyFormData.append("title", title);
     bodyFormData.append("description", description);
     bodyFormData.append("startDate", startDate);
     bodyFormData.append("endDate", endDate);
     bodyFormData.append("isPublic", String(isPublic));
-
     if (fileNameBackground) {
         bodyFormData.append("background", fileNameBackground);
     }
 
-    return axios.post(URL_BACKEND, bodyFormData, config);
+    return asResult<GoalType>(axios.post("/api/goal/upload", bodyFormData, {
+        headers: { "Content-Type": "multipart/form-data" }
+    }));
 }
 
-// const updateGoalAPI = (id: number, title: string, description: string, endDate: string, isPublic: boolean | null) => {
-//     const URL_BACKEND = `/api/goal/${id}`;
-//     const data = {
-//         title, description, endDate, isPublic
-//     }
-
-//     return axios.put(URL_BACKEND, data);
-// }
-
-const updateGoalAPI = (id: number, title: string, description: string, endDate: string, isPublic: boolean | null, fileNameBackgroundUpdate: RcFile | null): Promise<GoalResponse> => {
-    const URL_BACKEND = `/api/goal/${id}`;
-
-    let config = {
-        headers: {
-            "Content-Type": "multipart/form-data"
-        }
-    }
-
+// The card image is kept when no new file is sent
+const updateGoalAPI = (id: number, title: string, description: string, endDate: string, isPublic: boolean | null) => {
     const bodyFormData = new FormData();
     bodyFormData.append("title", title);
     bodyFormData.append("description", description);
     bodyFormData.append("endDate", endDate);
-    bodyFormData.append("isPublic", String(isPublic));
+    bodyFormData.append("isPublic", String(!!isPublic));
 
-    if (fileNameBackgroundUpdate) {
-        bodyFormData.append("background", fileNameBackgroundUpdate);
-    }
-
-    return axios.put(URL_BACKEND, bodyFormData, config);
+    return asResult<GoalType>(axios.put(`/api/goal/${id}`, bodyFormData, {
+        headers: { "Content-Type": "multipart/form-data" }
+    }));
 }
 
+const setGoalBookmarkAPI = (idGoal: number, isBookmarked: boolean) => {
+    return asResult<GoalType>(axios.put(`/api/goal/${idGoal}/bookmark`, { isBookmarked }));
+}
+
+export interface GoalAppearancePayload {
+    cardColor?: string | null;   // null = remove
+    boardColor?: string | null;  // null = remove
+    cardImage?: File | null;
+    boardImage?: File | null;
+    removeCardImage?: boolean;
+    removeBoardImage?: boolean;
+}
+
+const updateGoalAppearanceAPI = (idGoal: number, payload: GoalAppearancePayload) => {
+    const form = new FormData();
+    if (payload.cardColor !== undefined) form.append("cardColor", payload.cardColor ?? "");
+    if (payload.boardColor !== undefined) form.append("boardColor", payload.boardColor ?? "");
+    if (payload.cardImage) form.append("cardImage", payload.cardImage);
+    if (payload.boardImage) form.append("boardImage", payload.boardImage);
+    if (payload.removeCardImage) form.append("removeCardImage", "true");
+    if (payload.removeBoardImage) form.append("removeBoardImage", "true");
+
+    return asResult<GoalType>(axios.put(`/api/goal/${idGoal}/appearance`, form, {
+        headers: { "Content-Type": "multipart/form-data" }
+    }));
+}
+
+// null = back to the default card look
+const applyCardColorToAllAPI = (cardColor: string | null) => {
+    return asResult<{ updated: number }>(axios.put(`/api/goal/appearance/all`, { cardColor: cardColor ?? "" }));
+}
+
+export interface TemplateGoalPayload {
+    title: string;
+    description: string;
+    startDate: string;
+    endDate: string;
+    cardColor?: string | null;
+    label?: { name: string; color: string } | null;
+    columns: { title: string; tasks: { title: string; dueInDays: number }[] }[];
+}
+
+const createGoalFromTemplateAPI = (payload: TemplateGoalPayload) => {
+    return asResult<GoalType>(axios.post(`/api/goal/template`, payload));
+}
+
+// Type of goal (labels)
 const getAllTypeofGoal = () => {
-    const URL_BACKEND = `/api/type-of-goal`;
-    return axios.get(URL_BACKEND);
+    return asResult(axios.get(`/api/type-of-goal`));
 }
 
 const getTypeofGoalByIdAPI = (idGoal: number) => {
-    const URL_BACKEND = `/api/type-of-goal/${idGoal}`;
-    return axios.get(URL_BACKEND);
-}
-
-const getTaskByIdGoal = (idGoal: string | undefined) => {
-    const URL_BACKEND = `api/goal/${idGoal}/task`;
-    return axios.get(URL_BACKEND);
-}
-
-const changeStatusTask = (idGoal: string | undefined, idTask: number, newStatus: boolean) => {
-    const URL_BACKEND = `api/goal/${idGoal}/task/${idTask}/status`;
-    const data = {
-        isDone: newStatus
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-const getAllColumnAPI = (idGoal: string | undefined) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/column`;
-    return axios.get(URL_BACKEND);
-}
-
-const createColumnAPI = (idGoal: string | undefined, title: string) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/column`;
-    const data = {
-        title
-    }
-    return axios.post(URL_BACKEND, data);
-}
-
-const deleteColumnAPI = (idGoal: number, idColumn: number) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/column/${idColumn}`;
-    return axios.delete(URL_BACKEND);
-}
-
-const createTaskAPI = (title: string, dueDate: Dayjs, idGoal: string | undefined, idColumn: number) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task`;
-    const data = {
-        title,
-        dueDate,
-        idColumn,
-    }
-    return axios.post(URL_BACKEND, data);
-}
-
-const updateTaskColumn = (idGoal: number, idTask: number, newColumnId: number) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task/${idTask}/move`;
-    const data = {
-        newColumnId
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-interface taskTarget { idTask: number; priority: number; }
-const updateTaskOrders = (idGoal: number, tasks: taskTarget[]) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task/reorder`;
-    const data = {
-        tasks: tasks
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-const updateTaskAPI = (idGoal: string, idTask: string, title: string, startDate: Date, dueDate: Date) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task/${idTask}`;
-    const data = {
-        title,
-        startDate,
-        dueDate
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-const updateTitleColumnAPI = (idGoal: string, idColumn: string, title: string) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/column/${idColumn}`;
-    const data = {
-        title
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-const updateTitleTaskAPI = (idGoal: number | undefined, idTask: number | undefined, title: string, startDate: Dayjs | null, dueDate: Dayjs | null) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task/${idTask}`;
-    const data = {
-        title,
-        startDate,
-        dueDate
-    }
-    return axios.put(URL_BACKEND, data);
-}
-
-const deleteTaskAPI = (idGoal: number | undefined, idTask: number | undefined) => {
-    const URL_BACKEND = `/api/goal/${idGoal}/task/${idTask}`;
-    return axios.delete(URL_BACKEND);
+    return asResult(axios.get(`/api/type-of-goal/${idGoal}`));
 }
 
 const addTypeofGoalToGoalTypeAPI = (idTypeGoal: number, idGoal: number) => {
-    const URL_BACKEND = `/api/goal/update/type-of-goal`;
-    const data = {
-        idTypeGoal,
-        idGoal
-    }
-    return axios.post(URL_BACKEND, data);
+    return asResult(axios.post(`/api/goal/update/type-of-goal`, { idTypeGoal, idGoal }));
 }
 
-interface TypeofGoalResponse {
-    data: GoalType;
-    message: string;
-    success: boolean;
-    statusCode: number;
-}
-
-
-const createTypeofGoalAPI = (nameType: string, theme: string, idGoal: number | undefined): Promise<TypeofGoalResponse> => {
-    const URL_BACKEND = `api/type-of-goal/${idGoal}`;
-    const data = {
-        nameType,
-        theme
-    }
-    return axios.post(URL_BACKEND, data);
+const createTypeofGoalAPI = (nameType: string, theme: string, idGoal: number | undefined) => {
+    return asResult(axios.post(`/api/type-of-goal/${idGoal}`, { nameType, theme }));
 }
 
 const updateTypeofGoalAPI = (nameType: string | undefined, theme: string | undefined, idTypeGoal: number) => {
-    const URL_BACKEND = `api/type-of-goal/${idTypeGoal}`;
-    const data = {
-        nameType,
-        theme
-    }
-    return axios.put(URL_BACKEND, data);
+    return asResult(axios.put(`/api/type-of-goal/${idTypeGoal}`, { nameType, theme }));
 }
 
 const deleteTypeofGoalAPI = (idTypeGoal: number, idGoal: number) => {
-    const URL_BACKEND = `api/type-of-goal/`;
-    const data = {
-        idGoal,
-        idTypeGoal
-    }
-    return axios.delete(URL_BACKEND, { data });
+    return asResult(axios.delete(`/api/type-of-goal/`, { data: { idGoal, idTypeGoal } }));
 }
 
 const deleteAllTypeofGoalAPI = (idTypeGoal: number) => {
-    const URL_BACKEND = `api/type-of-goal/${idTypeGoal}`;
-    return axios.delete(URL_BACKEND);
+    return asResult(axios.delete(`/api/type-of-goal/${idTypeGoal}`));
+}
+
+// Tasks
+const getTaskByIdGoal = (idGoal: string | number | undefined) => {
+    return asResult(axios.get(`/api/goal/${idGoal}/task`));
+}
+
+const getAllTasksOfUserAPI = () => {
+    return asResult(axios.get(`/api/task`));
+}
+
+const changeStatusTask = (idGoal: string | number | undefined, idTask: number, isDone: boolean) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/task/${idTask}/status`, { isDone }));
+}
+
+const createTaskAPI = (title: string, dueDate: Dayjs, idGoal: string | number | undefined, idColumn: number) => {
+    return asResult(axios.post(`/api/goal/${idGoal}/task`, { title, dueDate: dueDate.format('YYYY-MM-DD'), idColumn }));
+}
+
+const updateTaskColumn = (idGoal: number, idTask: number, newColumnId: number) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/task/${idTask}/move`, { newColumnId }));
+}
+
+interface TaskTarget { idTask: number; priority: number; }
+const updateTaskOrders = (idGoal: number, tasks: TaskTarget[]) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/task/reorder`, { tasks }));
+}
+
+const updateTitleTaskAPI = (idGoal: number | undefined, idTask: number | undefined, title: string, startDate: Dayjs | null, dueDate: Dayjs | null) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/task/${idTask}`, {
+        title,
+        startDate: startDate?.format('YYYY-MM-DD'),
+        dueDate: dueDate?.format('YYYY-MM-DD'),
+    }));
+}
+
+const deleteTaskAPI = (idGoal: number | undefined, idTask: number | undefined) => {
+    return asResult(axios.delete(`/api/goal/${idGoal}/task/${idTask}`));
+}
+
+// Columns (lists of a goal board)
+const getAllColumnAPI = (idGoal: string | number | undefined) => {
+    return asResult(axios.get(`/api/goal/${idGoal}/column`));
+}
+
+const createColumnAPI = (idGoal: string | number | undefined, title: string) => {
+    return asResult(axios.post(`/api/goal/${idGoal}/column`, { title }));
+}
+
+const deleteColumnAPI = (idGoal: number, idColumn: number) => {
+    return asResult(axios.delete(`/api/goal/${idGoal}/column/${idColumn}`));
+}
+
+const updateTitleColumnAPI = (idGoal: number | undefined, idColumn: number | undefined, title: string) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/column/${idColumn}`, { title }));
+}
+
+const reorderColumnsAPI = (idGoal: number, columnIds: number[]) => {
+    return asResult(axios.put(`/api/goal/${idGoal}/column/reorder`, { columnIds }));
 }
 
 export {
     createUserAPI, updateUserAPI, fetchUserAPI, deleteUserAPI,
-    registerUserAPI,
-    loginAPI, getAccountAPI, logoutAPI, fetchGoalAPI, deleteGoalAPI, createGoalAPI,
-    updateGoalAPI, getTypeofGoalByIdAPI, getTaskByIdGoal, changeStatusTask, getAllColumnAPI,
-    createColumnAPI, deleteColumnAPI, createTaskAPI, updateTaskColumn, updateTaskOrders,
-    updateTitleColumnAPI, updateTitleTaskAPI, deleteTaskAPI, getGoalByIdAPI, getAllTypeofGoal,
-    createTypeofGoalAPI, updateTypeofGoalAPI, deleteTypeofGoalAPI, deleteAllTypeofGoalAPI,
-    addTypeofGoalToGoalTypeAPI
+    registerUserAPI, loginAPI, getAccountAPI, logoutAPI, updateAccountAPI, changePasswordAPI,
+    fetchGoalAPI, deleteGoalAPI, createGoalAPI, updateGoalAPI, getGoalByIdAPI,
+    setGoalBookmarkAPI, updateGoalAppearanceAPI, applyCardColorToAllAPI, createGoalFromTemplateAPI,
+    getTypeofGoalByIdAPI, getAllTypeofGoal, createTypeofGoalAPI, updateTypeofGoalAPI,
+    deleteTypeofGoalAPI, deleteAllTypeofGoalAPI, addTypeofGoalToGoalTypeAPI,
+    getTaskByIdGoal, getAllTasksOfUserAPI, changeStatusTask, createTaskAPI, updateTaskColumn,
+    updateTaskOrders, updateTitleTaskAPI, deleteTaskAPI,
+    getAllColumnAPI, createColumnAPI, deleteColumnAPI, updateTitleColumnAPI, reorderColumnsAPI,
 }
