@@ -1,64 +1,64 @@
-import { Input, Button, notification } from "antd";
-import { useEffect, useState } from "react";
-import { createColumnAPI } from "../../services/api.me.service";
+import { Button, Input, notification } from "antd";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { Plus } from "lucide-react";
+import { createColumnAPI } from "../../services/api.me.service";
+import { useI18n } from "../../i18n/LanguageContext";
 
 type AddColumnTitleProps = {
     loadColumn: () => void;
+    isFirst?: boolean; // the board has no list yet
 }
 
-const AddColumnTitle = ({ loadColumn }: AddColumnTitleProps) => {
-    const [isAdding, setIsAdding] = useState(false);
+// "Add another list": its own block at the end of the board, same size as a list
+const AddColumnTitle = ({ loadColumn, isFirst = false }: AddColumnTitleProps) => {
+    const { t } = useI18n();
+    const [isAdding, setIsAdding] = useState(isFirst);
     const [titleColumn, setTitleColumn] = useState("");
+    const [saving, setSaving] = useState(false);
     const { idGoal } = useParams();
 
     const handleAdd = async () => {
         if (!titleColumn.trim()) {
-            notification.error({
-                message: "Missing Title",
-                description: "Please enter the title",
-            });
+            notification.error({ message: t('form.missingFields'), description: t('form.titleRequired') });
             return;
-        };
+        }
 
-        try {
-            const res = await createColumnAPI(
-                idGoal,
-                titleColumn,
-            );
+        setSaving(true);
+        const res = await createColumnAPI(idGoal, titleColumn.trim());
+        setSaving(false);
 
-            if (res?.data) {
-                notification.success({
-                    message: "Add new column",
-                });
-                setTitleColumn("");
-                setIsAdding(false);
-                await loadColumn();
-            }
-        } catch (error) {
-            notification.error({
-                message: "Failed",
-            });
+        if (res?.data) {
+            setTitleColumn("");
+            setIsAdding(false);
+            loadColumn();
+        } else {
+            notification.error({ message: t('list.createFailed'), description: res?.message });
         }
     };
 
     return (
-        <div style={{ padding: "10px", background: "#e6f4ff", borderRadius: 8, width: 200 }}>
+        <div className={`board-add-list ${isFirst ? 'board-add-list--first' : ''}`}>
             {isAdding ? (
-                <div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
+                <div className="flex flex-col gap-2">
+                    {isFirst && <p className="m-0 text-sm text-[var(--text-secondary)]">{t('list.firstHint')}</p>}
                     <Input
-                        placeholder="Enter list name..."
+                        placeholder={t('list.titlePlaceholder')}
                         value={titleColumn}
+                        maxLength={200}
                         onChange={(e) => setTitleColumn(e.target.value)}
+                        onPressEnter={handleAdd}
                         autoFocus
                     />
-                    <div style={{ display: "flex", gap: 8 }}>
-                        <Button type="primary" onClick={handleAdd}>Add list</Button>
-                        <Button onClick={() => setIsAdding(false)}>Cancel</Button>
+                    <div className="flex gap-2">
+                        <Button type="primary" loading={saving} onClick={handleAdd}>{t('list.add')}</Button>
+                        <Button onClick={() => { setIsAdding(false); setTitleColumn(""); }}>{t('common.cancel')}</Button>
                     </div>
                 </div>
             ) : (
-                <Button type="dashed" onClick={() => setIsAdding(true)}>+ Add list</Button>
+                <button type="button" className="board-add-list__button" onClick={() => setIsAdding(true)}>
+                    <Plus size={16} /> {t('list.addAnother')}
+                </button>
             )}
         </div>
     );

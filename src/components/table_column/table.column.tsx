@@ -1,18 +1,15 @@
-import { TaskType } from "../../types/TaskType";
-import './table.column.scss'
-import { ColumnTableType } from "../../types/ColumnType";
-import Task from "../task/task.component";
+import { Dropdown, MenuProps, message, Modal, notification } from "antd";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { DeleteOutlined } from "@ant-design/icons";
-import { Ellipsis } from "lucide-react";
-import { Dropdown, MenuProps, notification, Popconfirm, Space } from "antd";
-import { deleteColumnAPI, deleteTaskAPI } from "../../services/api.me.service";
-import { useParams } from "react-router-dom";
-import AddNewTask from "../add/addTask";
+import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import TaskUpdate from "../task/taskUpdate/taskUpdate";
+import { TaskType } from "../../types/TaskType";
+import { ColumnTableType } from "../../types/ColumnType";
+import Task from "../task/task.component";
+import { deleteColumnAPI } from "../../services/api.me.service";
+import AddNewTask from "../add/addTask";
 import TableColumnUpdate from "./tableColumnUpdate/tableColumnUpdate";
+import { useI18n } from "../../i18n/LanguageContext";
 
 interface TableColumnProps {
     column: ColumnTableType;
@@ -20,136 +17,91 @@ interface TableColumnProps {
     loadTask: () => void;
     loadColumn: () => void;
     handleClickTask: (task: TaskType) => void;
+    canMoveLeft: boolean;
+    canMoveRight: boolean;
+    onMove: (direction: -1 | 1) => void;
 }
 
-const TableColumn = ({ column, tasks, loadTask, loadColumn, handleClickTask }: TableColumnProps) => {
-    // const { setNodeRef } = useDroppable({
-    //     id: column.idColumn
-    // })
-
-    const { idGoal } = useParams();
-
-    const { setNodeRef } = useDroppable({
-        id: `column-${column.idColumn}`,
-    });
-
+// One list of the board: its tasks, a menu (edit, move, delete) and the "add task" form
+const TableColumn = ({ column, tasks, loadTask, loadColumn, handleClickTask, canMoveLeft, canMoveRight, onMove }: TableColumnProps) => {
+    const { t } = useI18n();
+    const { setNodeRef } = useDroppable({ id: `column-${column.idColumn}` });
     const [isUpdateOpen, setIsUpdateOpen] = useState(false);
-    const [selectedColumn, setSelectedColumn] = useState<ColumnTableType | null>(null);
+
+    const confirmDelete = () => {
+        Modal.confirm({
+            title: t('list.deleteTitle'),
+            content: tasks.length > 0
+                ? t('list.deleteConfirmWithTasks', { title: column.title, count: tasks.length })
+                : t('list.deleteConfirm', { title: column.title }),
+            okText: t('common.delete'),
+            okButtonProps: { danger: true },
+            cancelText: t('common.cancel'),
+            onOk: async () => {
+                // The server deletes the list and its tasks together
+                const res = await deleteColumnAPI(column.idGoal, column.idColumn);
+                if (res.data) {
+                    message.success(t('list.deleted'));
+                    loadColumn();
+                    loadTask();
+                } else {
+                    notification.error({ message: t('common.error'), description: res.message });
+                }
+            },
+        });
+    };
 
     const items: MenuProps['items'] = [
-        {
-            key: '1',
-            label: 'Options',
-            // icon: <SettingOutlined />,
-            disabled: true,
-        },
-        {
-            type: 'divider',
-        },
-        {
-            key: '2',
-            label: <Popconfirm
-                title="Delete column"
-                description="Are you sure to delete this column?"
-                okText="Yes"
-                cancelText="No"
-                icon={<DeleteOutlined style={{ color: 'red' }} />}
-                onConfirm={
-                    () => {
-                        if (idGoal && column.idColumn) {
-                            handleDeleteColumn(Number(idGoal), column.idColumn)
-                        }
-                        return;
-                    }
-                }
-            >
-                Delete
-            </Popconfirm>,
-        },
-        {
-            key: '3',
-            label: <p
-                onClick={() => {
-                    setSelectedColumn(column);
-                    setIsUpdateOpen(true);
-                }}
-            >
-                Update
-            </p>
-        },
+        { key: 'edit', icon: <Pencil size={14} />, label: t('list.rename') },
+        { key: 'left', icon: <ChevronLeft size={14} />, label: t('list.moveLeft'), disabled: !canMoveLeft },
+        { key: 'right', icon: <ChevronRight size={14} />, label: t('list.moveRight'), disabled: !canMoveRight },
+        { type: 'divider' },
+        { key: 'delete', icon: <Trash2 size={14} />, label: t('common.delete'), danger: true },
     ];
 
-    const handleDeleteColumn = async (idGoal: number, idColumn: number) => {
-        const res = await deleteColumnAPI(idGoal, idColumn);
-        const res2 = await deleteTaskAPI(idGoal, idColumn);
-        if (res.data) {
-            notification.success(
-                {
-                    message: "Delete A Column",
-                    description: "Successfully",
-                    duration: 2,
-                    showProgress: true,
-                }
-            )
-            loadColumn();
-        }
-        else {
-            notification.error(
-                {
-                    message: "Error Delete A Column Failed",
-                    description: JSON.stringify(res.data.message),
-                    duration: 3,
-                    showProgress: true,
-                }
-            )
-        }
-    }
+    const onMenuClick: MenuProps['onClick'] = ({ key }) => {
+        if (key === 'edit') setIsUpdateOpen(true);
+        if (key === 'left') onMove(-1);
+        if (key === 'right') onMove(1);
+        if (key === 'delete') confirmDelete();
+    };
 
     return (
-        <div className="flex flex-col rounded-lg p-2 min-h-[100px]" ref={setNodeRef}
-            style={{
-                backgroundColor: "#F0F2F5",
-                boxShadow: "rgba(0, 0, 0, 0.05) 0px 6px 24px 0px, rgba(0, 0, 0, 0.08) 0px 0px 0px 1px"
-            }}>
-            <div className="flex items-center justify-between column-header">
-                <h2 className="mb-2 text-xl font-semibold text-neutral-100" style={{ color: "#172B4D" }}>{column.title}</h2>
-                <Dropdown menu={{ items }} placement="topRight">
-                    <a onClick={(e) => e.preventDefault()}>
-                        <Space>
-                            <Ellipsis style={{ fontSize: "20px", cursor: "pointer" }} />
-                        </Space>
-                    </a>
+        <div className="board-column" ref={setNodeRef}>
+            <div className="board-column__header">
+                <h3 className="board-column__title">
+                    {column.title}
+                    <span className="board-column__count">{tasks.length}</span>
+                </h3>
+                <Dropdown menu={{ items, onClick: onMenuClick }} trigger={['click']} placement="bottomRight">
+                    <button type="button" className="icon-btn" aria-label={t('common.more')}>
+                        <Ellipsis size={18} />
+                    </button>
                 </Dropdown>
             </div>
-            <div className="flex flex-col flex-1 gap-4"
-            >
+
+            <div className="board-column__tasks">
                 <SortableContext
                     id={`column-${column.idColumn}`}
                     items={tasks.map(task => task.idTask)}
-
-                    // id={column.idColumn.toString()}
-                    // items={tasks.map((task) => task.idTask.toString())}
-
                     strategy={verticalListSortingStrategy}
                 >
                     {tasks.map((task) => (
                         <Task key={task.idTask} taskData={task} loadTask={loadTask} onClick={() => handleClickTask(task)} />
                     ))}
                 </SortableContext>
+                {tasks.length === 0 && <div className="board-column__empty">{t('list.empty')}</div>}
+            </div>
 
-                <AddNewTask column={column} loadColumn={loadColumn} loadTask={loadTask} />
-            </div>
-            <div>
-                {
-                    <TableColumnUpdate
-                        isModalOpen={isUpdateOpen}
-                        setIsModalOpen={setIsUpdateOpen}
-                        column={selectedColumn}
-                        loadColumn={loadColumn}
-                    />
-                }
-            </div>
-        </div >
+            <AddNewTask column={column} loadTask={loadTask} />
+
+            <TableColumnUpdate
+                isModalOpen={isUpdateOpen}
+                setIsModalOpen={setIsUpdateOpen}
+                column={column}
+                loadColumn={loadColumn}
+            />
+        </div>
     )
 }
 

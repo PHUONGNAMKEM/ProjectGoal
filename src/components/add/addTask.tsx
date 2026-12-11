@@ -1,93 +1,87 @@
-import { Input, Button, notification, DatePicker, DatePickerProps } from "antd";
+import { Button, DatePicker, Input, notification } from "antd";
 import { useState } from "react";
-import { createTaskAPI } from "../../services/api.me.service";
-import { useParams } from "react-router-dom";
 import dayjs, { Dayjs } from "dayjs";
+import { Plus } from "lucide-react";
+import { createTaskAPI } from "../../services/api.me.service";
 import { ColumnTableType } from "../../types/ColumnType";
+import { useI18n } from "../../i18n/LanguageContext";
 
-type AddColumnTitleProps = {
-    loadColumn: () => void;
+type AddNewTaskProps = {
     loadTask: () => void;
-
     column: ColumnTableType;
 }
 
-const AddNewTask = ({ column, loadTask }: AddColumnTitleProps) => {
+// "Add a task" at the bottom of a list
+const AddNewTask = ({ column, loadTask }: AddNewTaskProps) => {
+    const { t } = useI18n();
     const [isAdding, setIsAdding] = useState(false);
     const [titleTask, setTitleTask] = useState("");
     const [dueDate, setDueDate] = useState<Dayjs | null>(null);
-    const { idGoal } = useParams();
+    const [saving, setSaving] = useState(false);
+
+    const reset = () => {
+        setTitleTask("");
+        setDueDate(null);
+        setIsAdding(false);
+    };
 
     const handleAdd = async () => {
         if (!titleTask.trim()) {
-            notification.error({
-                message: "Missing Title",
-                description: "Please enter the title",
-            });
+            notification.error({ message: t('form.missingFields'), description: t('form.titleRequired') });
             return;
-        };
-
-        if (!dueDate || dueDate === null) {
-            notification.error({
-                message: "Choose Due date",
-                description: "Please enter your due date",
-            });
+        }
+        if (!dueDate) {
+            notification.error({ message: t('form.missingFields'), description: t('task.dueRequired') });
             return;
-        };
+        }
 
-        try {
-            const res = await createTaskAPI(
-                titleTask,
-                dueDate,
-                idGoal,
-                column.idColumn
-            );
+        setSaving(true);
+        const res = await createTaskAPI(titleTask.trim(), dueDate, column.idGoal, column.idColumn);
+        setSaving(false);
 
-            if (res?.data) {
-                notification.success({
-                    message: "Add new task",
-                });
-                setTitleTask("");
-                setIsAdding(false);
-                await loadTask();
-            }
-            else {
-                // throw new Error(res.message);
-                throw new Error();
-            }
-        } catch (error) {
-            notification.error({
-                message: "Failed",
-            });
+        if (res?.data) {
+            reset();
+            loadTask();
+        } else {
+            notification.error({ message: t('task.createFailed'), description: res?.message });
         }
     };
 
-    const selectDueDate: DatePickerProps['onChange'] = (date, dateString) => {
-        console.log(">> check date: ", date);
-        console.log(">> check  dateString: ", dateString);
-
-        setDueDate(date);
-    };
+    if (!isAdding) {
+        return (
+            <div className="add-task">
+                <button type="button" className="add-task__button" onClick={() => setIsAdding(true)}>
+                    <Plus size={16} /> {t('task.add')}
+                </button>
+            </div>
+        );
+    }
 
     return (
-        <div style={{ padding: "10px", background: "#e6f4ff", borderRadius: 8 }}>
-            {isAdding ? (
-                <div style={{ display: "flex", gap: 8, flexDirection: "column" }}>
-                    <Input
-                        placeholder="Enter task name..."
-                        value={titleTask}
-                        onChange={(e) => setTitleTask(e.target.value)}
-                        autoFocus
-                    />
-                    <DatePicker onChange={selectDueDate} placeholder="Select due Date" />
-                    <div style={{ display: "flex", gap: 8 }}>
-                        <Button type="primary" onClick={handleAdd}>Add task</Button>
-                        <Button onClick={() => setIsAdding(false)}>Cancel</Button>
-                    </div>
+        <div className="add-task">
+            <div className="add-task__form">
+                <Input
+                    placeholder={t('task.titlePlaceholder')}
+                    value={titleTask}
+                    maxLength={200}
+                    onChange={(e) => setTitleTask(e.target.value)}
+                    onPressEnter={handleAdd}
+                    autoFocus
+                />
+                <DatePicker
+                    value={dueDate}
+                    onChange={setDueDate}
+                    format="DD/MM/YYYY"
+                    placeholder={t('task.dueDatePlaceholder')}
+                    // a new task cannot be due in the past
+                    disabledDate={(day) => day.isBefore(dayjs(), 'day')}
+                    style={{ width: '100%' }}
+                />
+                <div className="flex gap-2">
+                    <Button type="primary" loading={saving} onClick={handleAdd}>{t('task.addButton')}</Button>
+                    <Button onClick={reset}>{t('common.cancel')}</Button>
                 </div>
-            ) : (
-                <Button type="dashed" onClick={() => setIsAdding(true)}>+ Add a new task</Button>
-            )}
+            </div>
         </div>
     );
 };

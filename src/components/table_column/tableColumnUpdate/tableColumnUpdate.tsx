@@ -1,10 +1,8 @@
-import { DatePicker, Input, Modal, notification, Radio } from "antd";
-import RichEditor from "../../richTextEditor/RichEditor";
+import { Input, Modal, notification } from "antd";
 import { useEffect, useState } from "react";
-import dayjs, { Dayjs } from "dayjs";
 import { ColumnTableType } from "../../../types/ColumnType";
 import { updateTitleColumnAPI } from "../../../services/api.me.service";
-import TextArea from "antd/es/input/TextArea";
+import { useI18n } from "../../../i18n/LanguageContext";
 
 interface ColumnUpdateProps {
     isModalOpen: boolean;
@@ -13,86 +11,58 @@ interface ColumnUpdateProps {
     loadColumn: () => void;
 }
 
+// Rename a list
 const TableColumnUpdate = ({ isModalOpen, setIsModalOpen, column, loadColumn }: ColumnUpdateProps) => {
-
-    const [title, setTitle] = useState<string | undefined>("");
-    const [titleStorage, setTitleStorage] = useState<string | undefined>("");
-
-    const resetAndCloseModal = () => {
-        setIsModalOpen(false);
-        loadColumn();
-    };
+    const { t } = useI18n();
+    const [title, setTitle] = useState("");
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
-        if (column) {
-            setTitle(column?.title);
-            setTitleStorage(column.title);
-        }
-    }, [column]);
-
+        if (column && isModalOpen) setTitle(column.title);
+    }, [column, isModalOpen]);
 
     const handleUpdateColumn = async () => {
-        if (!title || !title.trim()) {
-            notification.error({
-                message: "Missing Title",
-                description: "Please fill in your title",
-            });
+        if (!title.trim()) {
+            notification.error({ message: t('form.missingFields'), description: t('form.titleRequired') });
             return;
-        };
-
-        if (title.trim() === titleStorage?.trim()) {
-            notification.info({
-                message: "No changes detected",
-                description: "You haven't modified the title.",
-            });
+        }
+        if (title.trim() === column?.title.trim()) {
+            setIsModalOpen(false);
             return;
         }
 
-        try {
-            const res = await updateTitleColumnAPI(
-                column?.idGoal,
-                column?.idColumn,
-                title,
-            );
+        setSaving(true);
+        const res = await updateTitleColumnAPI(column?.idGoal, column?.idColumn, title.trim());
+        setSaving(false);
 
-            if (res?.data) {
-                notification.success({
-                    message: "Update created successfully",
-                });
-                resetAndCloseModal();
-            }
-        } catch (error: any) {
-            notification.error({
-                message: "Update Goal Failed",
-                description: error?.response?.data?.message || "Unknown error",
-            });
+        if (res?.data) {
+            setIsModalOpen(false);
+            loadColumn();
+        } else {
+            notification.error({ message: t('list.updateFailed'), description: res?.message });
         }
     }
 
     return (
-        <>
-            <Modal
-                title="Update Title"
-                closable={{ 'aria-label': 'Custom Close Button' }}
-                open={isModalOpen}
-                onOk={() => handleUpdateColumn()}
-                onCancel={() => resetAndCloseModal()}
-                maskClosable={false}
-                okText={"UPDATE"}
-            >
-                <div className="flex gap-[15px] flex-col mt-4">
-                    <div>
-                        {/* <span>Title</span> */}
-                        <TextArea
-                            autoSize={{ minRows: 3, maxRows: 6 }}
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                        >
-                        </TextArea>
-                    </div>
-                </div>
-            </Modal>
-        </>
+        <Modal
+            title={t('list.renameTitle')}
+            open={isModalOpen}
+            onOk={handleUpdateColumn}
+            onCancel={() => setIsModalOpen(false)}
+            confirmLoading={saving}
+            maskClosable={false}
+            okText={t('common.save')}
+            cancelText={t('common.cancel')}
+        >
+            <Input
+                className="mt-2"
+                value={title}
+                maxLength={200}
+                onChange={(e) => setTitle(e.target.value)}
+                onPressEnter={handleUpdateColumn}
+                autoFocus
+            />
+        </Modal>
     );
 }
 

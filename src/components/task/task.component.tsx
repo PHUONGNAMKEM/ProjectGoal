@@ -1,17 +1,13 @@
-import { Card, Checkbox, CheckboxProps, message, notification } from "antd";
-import Meta from "antd/es/card/Meta";
-import { TaskType } from "../../types/TaskType";
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import './task.component.scss'
+import { Checkbox, message, Tooltip } from "antd";
 import { CheckboxChangeEvent } from "antd/es/checkbox";
-import { changeStatusTask } from "../../services/api.me.service";
-import { StarFilled, StarOutlined, UndoOutlined } from "@ant-design/icons";
-import { Color } from "antd/es/color-picker";
-import { useDraggable } from "@dnd-kit/core";
+import { useEffect, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities"
-import { EllipsisVertical } from "lucide-react";
+import dayjs from "dayjs";
+import { Clock, Pencil } from "lucide-react";
+import { TaskType } from "../../types/TaskType";
+import { changeStatusTask } from "../../services/api.me.service";
+import { useI18n } from "../../i18n/LanguageContext";
 
 interface TaskProps {
     taskData: TaskType;
@@ -19,146 +15,67 @@ interface TaskProps {
     onClick: () => void;
 }
 
+// A task card: tick / untick freely, drag to move, pencil to edit
 const Task = ({ taskData, loadTask, onClick }: TaskProps) => {
-    // const { attributes, listeners, setNodeRef, transform } = useDraggable({
-    //     id: taskData.idTask
-    // })
-
-    // const style = transform ? {
-    //     transform: `translate(${transform.x}px, ${transform.y}px)`,
-    // } : undefined;
-
+    const { t } = useI18n();
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
         useSortable({ id: taskData.idTask });
 
-    const style = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 50 : 'auto',
-    };
+    const [isDone, setIsDone] = useState(taskData.isDone);
+    const [saving, setSaving] = useState(false);
+    useEffect(() => setIsDone(taskData.isDone), [taskData.isDone]);
 
-    // const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: taskData.idTask })
-
-    // const isDragging = !!transform;
-
-    // const style = transform ? {
-    //     // transform: CSS.Transform.toString(transform),
-    //     transform: `translate(${transform.x}px, ${transform.y}px)`,
-    //     transition,
-    // } : undefined;
-
-    const [messageApi, contextHolder] = message.useMessage();
-    const [isDisabled, setIsDisabled] = useState(false);
-    const { idGoal } = useParams();
-
-    useEffect(() => {
-        setIsDisabled(taskData.isDone);
-    }, [taskData.isDone]);
-
-    const onChangeStatus: CheckboxProps['onChange'] = async (e: CheckboxChangeEvent) => {
+    const onChangeStatus = async (e: CheckboxChangeEvent) => {
         const newStatus = e.target.checked;
-        setIsDisabled(e.target.checked);
+        setIsDone(newStatus); // update the UI right away
+        setSaving(true);
+        const res = await changeStatusTask(taskData.idGoal, taskData.idTask, newStatus);
+        setSaving(false);
 
-        try {
-            const res = await changeStatusTask(idGoal, taskData.idTask, newStatus);
-            if (res.data) {
-                messageApi.open({
-                    type: 'success',
-                    content: 'This is a success message',
-                });
-                loadTask();
-            }
-        } catch (error) {
-            // Rollback UI if api fail
-            setIsDisabled(prev => !prev);
+        if (res.data) {
+            message.success(newStatus ? t('task.markedDone') : t('task.markedNotDone'));
+            loadTask();
+        } else {
+            setIsDone(!newStatus); // the server refused: put it back
+            message.error(res.message || t('common.error'));
         }
     };
 
-    const onRollBackStatus = async () => {
-        const rollbackStatus = !taskData.isDone;
-        try {
-            const res = await changeStatusTask(idGoal, taskData.idTask, rollbackStatus);
-            if (res.data) {
-                messageApi.open({
-                    type: 'success',
-                    content: 'Rollback Successfully',
-                });
-                loadTask();
-                setIsDisabled(false);
-            }
-        } catch (error) {
-            // Rollback UI if api fail
-            setIsDisabled(prev => !prev);
-            messageApi.open({
-                type: 'error',
-                content: 'Rollback failed!',
-            });
-        }
-    }
-
-    const [starColor, setStarColor] = useState(false);
-    const changeStar = () => {
-        // setStarColor('rgba(246, 210, 7, 1)');
-        //rgb(229, 228, 228)
-        setStarColor(prev => !prev);
-    }
+    const due = dayjs(taskData.dueDate);
+    const daysToDue = due.startOf('day').diff(dayjs().startOf('day'), 'day');
+    const dueClass = isDone ? '' : daysToDue < 0 ? 'task-card__due--overdue' : daysToDue === 0 ? 'task-card__due--today' : '';
+    const dueLabel = !isDone && daysToDue === 0 ? t('task.dueToday') : due.format('DD/MM/YYYY');
 
     return (
-        <>
-            {/* <div className="matrix-manage-time">
-                <div className="important-urgent">Do it now</div>
-                <div className="important-not-urgent">Decide - Schedule a time to do it</div>
-                <div className="not-important-urgent">Delegate - Who can do it for u</div>
-                <div className="not-important-not-urgent">Delete - Eliminate it</div>
-            </div> */}
+        <div
+            ref={setNodeRef}
+            style={{
+                transform: CSS.Transform.toString(transform),
+                transition,
+                zIndex: isDragging ? 50 : 'auto',
+                position: 'relative',
+            }}
+            className={`task-card ${isDone ? 'task-card--done' : ''} ${isDragging ? 'task-card--dragging' : ''}`}
+        >
+            <Tooltip title={isDone ? t('task.markNotDone') : t('task.markDone')}>
+                <Checkbox checked={isDone} disabled={saving} onChange={onChangeStatus} />
+            </Tooltip>
 
-            {contextHolder}
-            <div
-                ref={setNodeRef}
-                style={style}
-            >
-
-                <div className={`task ${isDisabled ? "disabled" : ""}`}
-                    style={{
-                        // ...style,
-                        flex: 1,
-                        display: "flex",
-                        alignItems: "center",
-                        backgroundColor: isDisabled ? "#f6f6f6" : "#fff",
-                        cursor: isDisabled ? "not-allowed" : "pointer",
-                        opacity: isDisabled ? 0.6 : 1,
-                        padding: "10px",
-                        borderRadius: "5px",
-                        boxShadow: "rgba(99, 99, 99, 0.2) 0px 2px 8px 0px",
-                    }}>
-
-                    <div className="task-content"
-                        style={{
-                            flex: 1,
-                            lineHeight: "22px",
-                            color: isDisabled ? "#888" : "#000",
-                        }}
-                        {...listeners}
-                        {...attributes}
-                    >
-                        {taskData.title}
-                    </div>
-                    <div className="flex items-center justify-between task-status">
-                        <Checkbox onChange={onChangeStatus} disabled={isDisabled} />
-                        {/* {
-                            !starColor ?
-                                <StarOutlined style={{ marginLeft: "8px", fontSize: 18, color: "rgb(229, 228, 228)", fill: 'orange' }} onClick={changeStar} />
-                                :
-                                <StarFilled style={{ marginLeft: "8px", fontSize: 18, color: "rgba(246, 210, 7, 1)", fill: 'orange' }} onClick={changeStar} />
-                        } */}
-                        <EllipsisVertical size={16}
-                            onClick={() => onClick()}
-                        />
-                    </div>
-                    <UndoOutlined style={{ marginLeft: "8px", position: "relative", fontSize: 16, color: "rgb(94, 94, 94)", cursor: "pointer" }} onClick={onRollBackStatus} />
-                </div>
+            <div className="task-card__body" {...listeners} {...attributes}>
+                <span className="task-card__title">{taskData.title}</span>
+                <span className={`task-card__due ${dueClass}`}>
+                    <Clock size={12} />
+                    {dueLabel}
+                    {!isDone && daysToDue < 0 && ` · ${t('task.overdue')}`}
+                </span>
             </div>
-        </>
+
+            <Tooltip title={t('common.edit')}>
+                <button type="button" className="task-card__edit" onClick={onClick} aria-label={t('common.edit')}>
+                    <Pencil size={14} />
+                </button>
+            </Tooltip>
+        </div>
     );
 }
 
