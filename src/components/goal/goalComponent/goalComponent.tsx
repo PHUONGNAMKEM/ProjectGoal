@@ -1,4 +1,5 @@
 import { Dropdown, MenuProps, message, Modal, notification, Progress, Tooltip } from "antd";
+import { quickNoticesEnabled } from "../../../utils/quickNotice";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
@@ -49,7 +50,7 @@ const Goal = ({ goalData, loadGoal, typeofGoalData, allTypeofGoalData, loadTypeo
         setBookmarked(next);
         const res = await setGoalBookmarkAPI(goalData.idGoal, next);
         if (res.data) {
-            message.success(next ? t('goal.savedToast') : t('goal.unsavedToast'));
+            if (quickNoticesEnabled()) message.success(next ? t('goal.savedToast') : t('goal.unsavedToast'));
             loadGoal();
         } else {
             setBookmarked(!next);

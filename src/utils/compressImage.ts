@@ -25,27 +25,42 @@ const toBlob = (canvas: HTMLCanvasElement, type: string) =>
 
 const renamed = (name: string, extension: string) => `${name.replace(/\.[^.]+$/, '') || 'image'}.${extension}`;
 
+interface CompressOptions {
+    // longest side of the result, in px
+    maxSide?: number;
+    // crop the center to a square first (profile pictures)
+    square?: boolean;
+}
+
 /**
  * Return a smaller copy of the image, or the original file when it is already smaller.
  * Throws when the file cannot be decoded as an image.
  */
-export const compressImage = async (file: File): Promise<File> => {
+export const compressImage = async (file: File, { maxSide = MAX_SIDE, square = false }: CompressOptions = {}): Promise<File> => {
     const image = await loadImage(file);
-    const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
-    const width = Math.max(1, Math.round(image.naturalWidth * scale));
-    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    // source area: the whole image, or its centered square
+    const cropSide = Math.min(image.naturalWidth, image.naturalHeight);
+    const sourceWidth = square ? cropSide : image.naturalWidth;
+    const sourceHeight = square ? cropSide : image.naturalHeight;
+    const sourceX = (image.naturalWidth - sourceWidth) / 2;
+    const sourceY = (image.naturalHeight - sourceHeight) / 2;
+
+    const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+    const width = Math.max(1, Math.round(sourceWidth * scale));
+    const height = Math.max(1, Math.round(sourceHeight * scale));
 
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) return file;
-    context.drawImage(image, 0, 0, width, height);
+    context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
 
     // some browsers cannot encode WEBP and silently return PNG: fall back to JPEG then
     let blob = await toBlob(canvas, 'image/webp');
     if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg');
-    if (!blob || blob.size >= file.size) return file;
+    // a cropped picture must be sent even when it is not smaller (the original is not square)
+    if (!blob || (!square && blob.size >= file.size)) return file;
 
     const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';
     return new File([blob], renamed(file.name, extension), { type: blob.type, lastModified: Date.now() });

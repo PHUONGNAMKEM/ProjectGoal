@@ -1,4 +1,5 @@
 import { Button, DatePicker, Image, Input, Modal, notification, Radio, Upload, UploadFile, UploadProps } from "antd";
+import { quickNoticesEnabled } from "../../../utils/quickNotice";
 import { useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { PlusOutlined } from "@ant-design/icons";
@@ -93,7 +94,7 @@ const GoalAdd = ({ isModalOpen, setIsModalOpen, loadGoal }: GoalAddProps) => {
         setSaving(false);
 
         if (res.data) {
-            notification.success({ message: t('goal.created') });
+            if (quickNoticesEnabled()) notification.success({ message: t('goal.created') });
             resetAndClose();
             loadGoal();
         } else {

@@ -1,4 +1,5 @@
 import { Button, DatePicker, Input, Modal, notification, Radio } from "antd";
+import { quickNoticesEnabled } from "../../../utils/quickNotice";
 import { useEffect, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { Palette } from "lucide-react";
@@ -63,7 +64,7 @@ const GoalUpdate = ({ isModalOpen, setIsModalOpen, goal, loadGoal, typeofGoalDat
         setSaving(false);
 
         if (res.data) {
-            notification.success({ message: t('goal.updated') });
+            if (quickNoticesEnabled()) notification.success({ message: t('goal.updated') });
             setIsModalOpen(false);
             loadGoal();
         } else {

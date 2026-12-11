@@ -1,4 +1,4 @@
-import { Target } from "lucide-react";
+import logo from "../../assets/logo.png";
 import LanguageSwitch from "../theme/LanguageSwitch";
 import ThemeToggle from "../theme/ThemeToggle";
 
@@ -15,9 +15,7 @@ const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => (
     <div className="flex flex-col min-h-screen bg-[var(--bg-app)]">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="flex items-center gap-2.5 text-[17px] font-bold text-[var(--text-color)]">
-                <span className="grid w-[30px] h-[30px] rounded-lg place-items-center text-white bg-[var(--accent)]">
-                    <Target size={18} />
-                </span>
+                <img src={logo} alt="" className="w-[30px] h-[30px] object-contain" />
                 Project Goal
             </span>
             <div className="flex items-center gap-2">

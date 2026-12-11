@@ -1,4 +1,5 @@
 import { Checkbox, Empty, Input, message, Segmented, Select, Skeleton } from "antd";
+import { quickNoticesEnabled } from "../utils/quickNotice";
 import { SearchOutlined } from "@ant-design/icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -78,7 +79,7 @@ const AllTasksPage = () => {
         setTasks(list => list.map(item => item.idTask === task.idTask ? { ...item, isDone } : item));
         const res = await changeStatusTask(task.idGoal, task.idTask, isDone);
         if (res.data) {
-            message.success(isDone ? t('task.markedDone') : t('task.markedNotDone'));
+            if (quickNoticesEnabled()) message.success(isDone ? t('task.markedDone') : t('task.markedNotDone'));
         } else {
             setTasks(list => list.map(item => item.idTask === task.idTask ? { ...item, isDone: !isDone } : item));
             message.error(res.message || t('common.error'));

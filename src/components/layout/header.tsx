@@ -1,12 +1,13 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Avatar, Dropdown, MenuProps } from "antd";
+import { Dropdown, MenuProps } from "antd";
 import { LoginOutlined, LogoutOutlined, SettingOutlined, UserAddOutlined } from '@ant-design/icons';
 import { useContext } from "react";
-import { Target } from "lucide-react";
+import logo from "../../assets/logo.png";
 import { AuthContext } from "../context/auth.context";
 import { useLogout } from "../../hooks/useLogout";
 import ThemeToggle from "../theme/ThemeToggle";
 import LanguageSwitch from "../theme/LanguageSwitch";
+import UserAvatar from "./UserAvatar";
 import { useI18n } from "../../i18n/LanguageContext";
 import "./layoutStyle/header.scss"
 
@@ -30,7 +31,7 @@ const Header = () => {
     return (
         <header className="app-header">
             <Link to={user ? "/goal" : "/login"} className="app-header__brand">
-                <span className="app-header__logo"><Target size={18} /></span>
+                <img src={logo} alt="" className="app-header__logo" />
                 Project Goal
             </Link>
 
@@ -40,9 +41,7 @@ const Header = () => {
                 {user ? (
                     <Dropdown menu={{ items: userMenu, onClick: onUserMenuClick }} trigger={['click']} placement="bottomRight">
                         <button className="app-header__user" type="button">
-                            <Avatar size={28} style={{ backgroundColor: '#1677ff' }}>
-                                {user.username?.charAt(0).toUpperCase()}
-                            </Avatar>
+                            <UserAvatar user={user} size={28} />
                             <span className="app-header__username">{user.username}</span>
                         </button>
                     </Dropdown>

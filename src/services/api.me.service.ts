@@ -59,6 +59,18 @@ const changePasswordAPI = (currentPassword: string, newPassword: string) => {
     return asResult<{ changed: boolean }>(axios.put("/api/account/password", { currentPassword, newPassword }));
 }
 
+const updateAvatarAPI = (file: File) => {
+    const form = new FormData();
+    form.append("avatar", file);
+    return asResult<{ user: User }>(axios.put("/api/account/avatar", form, {
+        headers: { "Content-Type": "multipart/form-data" }
+    }));
+}
+
+const removeAvatarAPI = () => {
+    return asResult<{ user: User }>(axios.delete("/api/account/avatar"));
+}
+
 // Goal
 const fetchGoalAPI = () => {
     return asResult<GoalType[]>(axios.get("/api/goal"));
@@ -238,6 +250,7 @@ const reorderColumnsAPI = (idGoal: number, columnIds: number[]) => {
 export {
     createUserAPI, updateUserAPI, fetchUserAPI, deleteUserAPI,
     registerUserAPI, loginAPI, getAccountAPI, logoutAPI, updateAccountAPI, changePasswordAPI,
+    updateAvatarAPI, removeAvatarAPI,
     fetchGoalAPI, deleteGoalAPI, createGoalAPI, updateGoalAPI, getGoalByIdAPI,
     setGoalBookmarkAPI, updateGoalAppearanceAPI, applyCardColorToAllAPI, createGoalFromTemplateAPI,
     getTypeofGoalByIdAPI, getAllTypeofGoal, createTypeofGoalAPI, updateTypeofGoalAPI,

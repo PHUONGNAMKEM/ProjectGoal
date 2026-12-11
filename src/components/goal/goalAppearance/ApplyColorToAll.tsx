@@ -34,7 +34,7 @@ const ApplyColorToAll = ({ goalCount, onApplied, inline = false }: ApplyColorToA
     };
 
     const panel = (
-        <div className="flex flex-col gap-3 max-w-[320px]">
+        <div className={`flex flex-col gap-3 ${inline ? '' : 'max-w-[320px]'}`}>
             <p className="m-0 text-sm text-[var(--text-muted)]">{t('appearance.applyAllHint')}</p>
             <ColorSwatches value={color} onChange={setColor} />
             <div className="flex flex-wrap gap-2">

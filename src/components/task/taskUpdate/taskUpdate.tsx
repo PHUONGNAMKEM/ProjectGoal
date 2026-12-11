@@ -1,4 +1,5 @@
 import { Button, Checkbox, DatePicker, Input, Modal, notification, Popconfirm } from "antd";
+import { quickNoticesEnabled } from "../../../utils/quickNotice";
 import { useEffect, useState } from "react";
 import dayjs, { Dayjs } from "dayjs";
 import { Trash2 } from "lucide-react";
@@ -53,7 +54,7 @@ const TaskUpdate = ({ isModalTaskUpdateOpen, setIsModalTaskUpdateOpen, task, loa
         setSaving(false);
 
         if (res?.data) {
-            notification.success({ message: t('task.updated') });
+            if (quickNoticesEnabled()) notification.success({ message: t('task.updated') });
             close();
             loadTask();
         } else {

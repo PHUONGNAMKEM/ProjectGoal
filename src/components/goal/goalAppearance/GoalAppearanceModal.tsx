@@ -1,4 +1,5 @@
 import { Modal, notification, Segmented, Tabs, Upload } from "antd";
+import { quickNoticesEnabled } from "../../../utils/quickNotice";
 import { CSSProperties, useEffect, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { GoalType } from "../../../types/Goal/GoalType";
@@ -100,7 +101,7 @@ const GoalAppearanceModal = ({ open, goal, onClose, onSaved, initialTab = 'card'
         setSaving(false);
 
         if (res.data) {
-            notification.success({ message: t('appearance.saved') });
+            if (quickNoticesEnabled()) notification.success({ message: t('appearance.saved') });
             onSaved();
             onClose();
         } else {

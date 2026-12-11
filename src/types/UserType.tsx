@@ -20,5 +20,7 @@ export interface User {
     point: number;
     rank: Rank | string;
     role: Role | string;
+    // key of the profile picture (see goalImageUrl); null or missing = show the initial
+    avatar?: string | null;
     createdAt?: string;
 }

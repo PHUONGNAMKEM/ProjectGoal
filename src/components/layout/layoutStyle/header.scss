@@ -22,11 +22,8 @@
   &__logo {
     width: 30px;
     height: 30px;
-    border-radius: 8px;
-    display: grid;
-    place-items: center;
-    color: #fff;
-    background: linear-gradient(135deg, #1677ff, #722ed1);
+    object-fit: contain;
+    flex-shrink: 0;
   }
 
   &__actions {

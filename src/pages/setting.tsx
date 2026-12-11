@@ -1,16 +1,22 @@
-import { Button, Col, Descriptions, Form, Input, notification, Row, Segmented } from "antd";
+import { Button, Col, Form, Input, notification, Row, Segmented, Switch, Upload } from "antd";
 import { useContext, useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { KeyRound, Languages, LogOut, Monitor, Moon, Palette, Sun, UserRound } from "lucide-react";
+import { Bell, ImagePlus, KeyRound, Languages, LogOut, Monitor, Moon, Palette, Sun, Trash2, UserRound } from "lucide-react";
 import { AuthContext } from "../components/context/auth.context";
 import { ThemeMode, useTheme } from "../components/context/ThemeContext";
 import ApplyColorToAll from "../components/goal/goalAppearance/ApplyColorToAll";
 import { useGoals } from "../hooks/useGoals";
 import { useLogout } from "../hooks/useLogout";
 import { Language, useI18n } from "../i18n/LanguageContext";
-import { changePasswordAPI, getAccountAPI, updateAccountAPI } from "../services/api.me.service";
+import { changePasswordAPI, getAccountAPI, removeAvatarAPI, updateAccountAPI, updateAvatarAPI } from "../services/api.me.service";
+import UserAvatar from "../components/layout/UserAvatar";
+import { ACCEPTED_IMAGE_TYPES, compressImage, MAX_ORIGINAL_MB, MAX_UPLOAD_MB } from "../utils/compressImage";
+import { quickNoticesEnabled, setQuickNoticesEnabled } from "../utils/quickNotice";
 
 const MIN_PASSWORD_LENGTH = 6;
+const MB = 1024 * 1024;
+// profile pictures are small: a 256px square is plenty for every place they appear
+const AVATAR_SIDE = 256;
 
 interface ProfileValues {
     username: string;
@@ -51,6 +57,13 @@ const SettingPage = () => {
     const [passwordForm] = Form.useForm<PasswordValues>();
     const [savingProfile, setSavingProfile] = useState(false);
     const [savingPassword, setSavingPassword] = useState(false);
+    const [quickNotices, setQuickNotices] = useState(quickNoticesEnabled);
+    const [savingAvatar, setSavingAvatar] = useState(false);
+
+    const toggleQuickNotices = (enabled: boolean) => {
+        setQuickNotices(enabled);
+        setQuickNoticesEnabled(enabled);
+    };
 
     // refresh the account (the login response may lack fields such as createdAt)
     useEffect(() => {
@@ -75,6 +88,48 @@ const SettingPage = () => {
         }
     };
 
+    // Check, crop to a square, compress, then upload right away
+    const pickAvatar = (file: File) => {
+        if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+            notification.error({ message: t('appearance.invalidImage') });
+            return Upload.LIST_IGNORE;
+        }
+        if (file.size > MAX_ORIGINAL_MB * MB) {
+            notification.error({ message: t('appearance.imageTooLarge', { size: MAX_ORIGINAL_MB }) });
+            return Upload.LIST_IGNORE;
+        }
+        setSavingAvatar(true);
+        compressImage(file, { maxSide: AVATAR_SIDE, square: true })
+            .then(async small => {
+                if (small.size > MAX_UPLOAD_MB * MB) {
+                    notification.error({ message: t('appearance.imageTooLarge', { size: MAX_UPLOAD_MB }) });
+                    return;
+                }
+                const res = await updateAvatarAPI(small);
+                if (res.data?.user) {
+                    setUser(res.data.user);
+                    notification.success({ message: t('settings.avatarSaved') });
+                } else {
+                    notification.error({ message: t('settings.avatarFailed'), description: res.message });
+                }
+            })
+            .catch(() => notification.error({ message: t('appearance.invalidImage') }))
+            .finally(() => setSavingAvatar(false));
+        return false; // we upload ourselves
+    };
+
+    const removeAvatar = async () => {
+        setSavingAvatar(true);
+        const res = await removeAvatarAPI();
+        setSavingAvatar(false);
+        if (res.data?.user) {
+            setUser(res.data.user);
+            notification.success({ message: t('settings.avatarRemoved') });
+        } else {
+            notification.error({ message: t('settings.avatarFailed'), description: res.message });
+        }
+    };
+
     const savePassword = async (values: PasswordValues) => {
         setSavingPassword(true);
         const res = await changePasswordAPI(values.currentPassword, values.newPassword);
@@ -93,8 +148,16 @@ const SettingPage = () => {
         { value: 'system', label: t('settings.themeSystem'), icon: <Monitor size={15} /> },
     ];
 
+    const accountFacts = [
+        { key: 'rank', label: t('settings.rank'), value: capitalize(String(user?.rank ?? '')) || '—' },
+        { key: 'point', label: t('settings.points'), value: user?.point ?? 0 },
+        { key: 'joined', label: t('settings.joined'), value: user?.createdAt ? dayjs(user.createdAt).format('DD/MM/YYYY') : '—' },
+    ];
+
+    // Two columns on wide screens (one on small ones). Plain divs with CSS grid:
+    // layout classes on antd <Col> lose to antd's own display rule (L-016).
     return (
-        <>
+        <div className="w-full max-w-[1440px]">
             <div className="page-toolbar">
                 <div>
                     <h1 className="page-title">{t('settings.title')}</h1>
@@ -102,8 +165,8 @@ const SettingPage = () => {
                 </div>
             </div>
 
-            <Row gutter={[16, 16]}>
-                <Col xs={24} xl={12} className="flex flex-col gap-4">
+            <div className="grid items-start grid-cols-1 gap-4 xl:grid-cols-2">
+                <div className="flex flex-col gap-4">
                     <Section icon={<Sun size={18} />} title={t('settings.appearance')} hint={t('settings.appearanceHint')}>
                         <Segmented<ThemeMode>
                             block
@@ -128,22 +191,48 @@ const SettingPage = () => {
                         />
                     </Section>
 
+                    <Section icon={<Bell size={18} />} title={t('settings.notifications')} hint={t('settings.notificationsHint')}>
+                        <label className="flex items-start justify-between gap-4 cursor-pointer">
+                            <div>
+                                <div className="text-sm font-medium text-[var(--text-color)]">{t('settings.quickNotices')}</div>
+                                <p className="mt-0.5 mb-0 text-sm text-[var(--text-muted)]">{t('settings.quickNoticesHint')}</p>
+                            </div>
+                            <Switch checked={quickNotices} onChange={toggleQuickNotices} className="mt-0.5 shrink-0" />
+                        </label>
+                    </Section>
+
                     <Section icon={<Palette size={18} />} title={t('settings.goalCards')} hint={t('settings.goalCardsHint', { count: goals.length })}>
                         <ApplyColorToAll inline goalCount={goals.length} onApplied={loadGoals} />
                     </Section>
-                </Col>
+                </div>
 
-                <Col xs={24} xl={12} className="flex flex-col gap-4">
+                <div className="flex flex-col gap-4">
+
                     <Section icon={<UserRound size={18} />} title={t('settings.account')} hint={t('settings.accountHint')}>
-                        <Descriptions
-                            size="small"
-                            column={{ xs: 1, sm: 3 }}
-                            items={[
-                                { key: 'rank', label: t('settings.rank'), children: capitalize(String(user?.rank ?? '')) || '—' },
-                                { key: 'point', label: t('settings.points'), children: user?.point ?? 0 },
-                                { key: 'joined', label: t('settings.joined'), children: user?.createdAt ? dayjs(user.createdAt).format('DD/MM/YYYY') : '—' },
-                            ]}
-                        />
+                        <div className="flex items-center gap-4">
+                            <UserAvatar user={user} size={64} />
+                            <div className="flex flex-col gap-2">
+                                <div className="flex flex-wrap gap-2">
+                                    <Upload accept={ACCEPTED_IMAGE_TYPES.join(',')} showUploadList={false} beforeUpload={pickAvatar}>
+                                        <Button icon={<ImagePlus size={15} />} loading={savingAvatar}>{t('settings.avatarChange')}</Button>
+                                    </Upload>
+                                    {user?.avatar && (
+                                        <Button icon={<Trash2 size={15} />} onClick={removeAvatar} disabled={savingAvatar}>
+                                            {t('settings.avatarRemove')}
+                                        </Button>
+                                    )}
+                                </div>
+                                <span className="text-xs text-[var(--text-muted)]">{t('settings.avatarHint', { count: MAX_ORIGINAL_MB })}</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                            {accountFacts.map(fact => (
+                                <div key={fact.key} className="flex gap-1.5">
+                                    <span className="text-[var(--text-muted)]">{fact.label}:</span>
+                                    <span className="font-medium text-[var(--text-color)]">{fact.value}</span>
+                                </div>
+                            ))}
+                        </div>
                         <Form form={profileForm} layout="vertical" onFinish={saveProfile} requiredMark={false}>
                             <Row gutter={12}>
                                 <Col xs={24} sm={12}>
@@ -174,13 +263,17 @@ const SettingPage = () => {
 
                     <Section icon={<KeyRound size={18} />} title={t('settings.password')} hint={t('settings.passwordHint', { count: MIN_PASSWORD_LENGTH })}>
                         <Form form={passwordForm} layout="vertical" onFinish={savePassword} requiredMark={false}>
-                            <Form.Item
-                                label={t('settings.currentPassword')}
-                                name="currentPassword"
-                                rules={[{ required: true, message: t('auth.passwordRequired') }]}
-                            >
-                                <Input.Password autoComplete="current-password" />
-                            </Form.Item>
+                            <Row gutter={12}>
+                                <Col xs={24} sm={12}>
+                                    <Form.Item
+                                        label={t('settings.currentPassword')}
+                                        name="currentPassword"
+                                        rules={[{ required: true, message: t('auth.passwordRequired') }]}
+                                    >
+                                        <Input.Password autoComplete="current-password" />
+                                    </Form.Item>
+                                </Col>
+                            </Row>
                             <Row gutter={12}>
                                 <Col xs={24} sm={12}>
                                     <Form.Item
@@ -221,9 +314,9 @@ const SettingPage = () => {
                             <Button danger icon={<LogOut size={15} />} onClick={logout}>{t('auth.logout')}</Button>
                         </div>
                     </Section>
-                </Col>
-            </Row>
-        </>
+                </div>
+            </div>
+        </div>
     );
 };
 
