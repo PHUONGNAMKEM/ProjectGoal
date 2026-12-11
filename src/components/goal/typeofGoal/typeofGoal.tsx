@@ -1,11 +1,10 @@
 import { Flex } from "antd";
-import { generate } from "@ant-design/colors";
-import { CircleFadingPlus, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import ButtonAddNewTypeofGoal from "./typeofGoalAdd/buttonAddNewTypeofGoal";
 import TypeofGoalUpdate from "./typeofGoalUpdate/typeofGoalUpdate";
 import { GoalType } from "../../../types/Goal/GoalType";
 import { TypeofGoal } from "../../../types/Goal/TypeofGoal";
+import { useI18n } from "../../../i18n/LanguageContext";
 
 interface TypeOfGoalProps {
     idGoal?: number | undefined;
@@ -17,11 +16,16 @@ interface TypeOfGoalProps {
     loadTypeofGoal: () => void;
 }
 
-const TypeOfGoal = ({ idGoal, typeofGoalData, maxItem = typeofGoalData.length, goal, loadGoal, allTypeofGoalData, loadTypeofGoal }: TypeOfGoalProps) => {
-    let amountTypeofGoal = typeofGoalData.length;
+// Colored tag for a label, readable in light and dark mode
+export const labelTagClass = `px-2 py-0.5 text-sm rounded border
+    [color:var(--primary)]
+    [border-color:color-mix(in_oklch,var(--primary)_40%,var(--tag-mix-base))]
+    [background-color:color-mix(in_oklch,var(--primary)_14%,var(--tag-mix-base))]`;
+
+// Labels of a goal (2 lines max, "+n" for the rest). Click to manage the labels.
+const TypeOfGoal = ({ typeofGoalData, goal, loadGoal, allTypeofGoalData, loadTypeofGoal }: TypeOfGoalProps) => {
+    const { t } = useI18n();
     const [isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpdateOpen] = useState(false);
-
-
     const containerRef = useRef<HTMLDivElement>(null);
     const [visibleCount, setVisibleCount] = useState(typeofGoalData.length);
 
@@ -31,110 +35,59 @@ const TypeOfGoal = ({ idGoal, typeofGoalData, maxItem = typeofGoalData.length, g
 
         const tags = container.querySelectorAll(".type-tag");
         let count = 0;
-
         for (let i = 0; i < tags.length; i++) {
             const tag = tags[i] as HTMLElement;
-            // offsetTop là tính điểm bắt đầu hiển thị tag (khoảng cách của container cha đến đỉnh của tag đó)
-            // offsetHeight là chiều cao của tag đó (điểm kết thúc của tag)
+            // the tag is visible when it ends inside the container
             if (tag.offsetTop + tag.offsetHeight <= container.offsetHeight) {
                 count++;
             } else {
                 break;
             }
         }
-
         setVisibleCount(count);
     }, [typeofGoalData]);
 
     return (
-
         <Flex gap="4px 0" wrap align="center" ref={containerRef}
-            style={{
-                height: "56px",
-                maxHeight: "56px",
-                overflow: "hidden",
-                position: "relative",
-            }}>
-            {typeofGoalData && typeofGoalData.length > 0 ? (
-                typeofGoalData.map(type => {
-                    const palette = generate(type?.theme || '#0958d9');
-                    return (
-                        // Way 1
-                        // <div className="p-1 text-sm border rounded"
-                        //     style={{
-                        //         color: palette[5],
-                        //         borderColor: palette[3],
-                        //         backgroundColor: palette[1],
-                        //     }}
-
-                        // Way 2
-                        <div
-                            onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
-                            key={type.idTypeGoal}
-                            className=" type-tag
-                                        px-2 py-0.5 text-sm rounded border cursor-pointer mr-1
-                                        [color:var(--primary)]
-                                        [border-color:color-mix(in_oklch,var(--primary)_35%,white)]
-                                        [background-color:color-mix(in_oklch,var(--primary)_12%,white)]
-                                    "
-                            style={
-                                {
-                                    '--primary': type?.theme || '#1677ff',
-                                    fontWeight: 400,
-                                } as React.CSSProperties
-                            }
-                        >
-                            {
-                                type?.nameType
-                            }
-                        </div>
-                    );
-                })
-            ) : <div
-                className="cursor-pointer p-1 text-sm rounded border text-[#0958d9] border-[#91caff] bg-[#e6f4ff]"
-                onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
-            >
-                No type
-            </div>
-            }
-            {/* {
-                (amountTypeofGoal > maxItem) ?
-                    <div className="flex items-center w-6 h-6 p-1 bg-amber-200 rounded-3xl">
-                        <span className="text-xs font-medium text-gray-500">{amountTypeofGoal - maxItem}</span>
-                        <Plus color="#858585" size={"13px"} style={{}} />
+            style={{ height: "56px", maxHeight: "56px", overflow: "hidden", position: "relative" }}>
+            {typeofGoalData.length > 0 ? (
+                typeofGoalData.map(type => (
+                    <div
+                        onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
+                        key={type.idTypeGoal}
+                        className={`type-tag cursor-pointer mr-1 ${labelTagClass}`}
+                        style={{ '--primary': type?.theme || '#1677ff', fontWeight: 500 } as React.CSSProperties}
+                    >
+                        {type?.nameType}
                     </div>
-                    :
-                    // <div className="text-xl">
-                    //     <ButtonAddNewTypeofGoal
-                    //         idGoal={idGoal}
-                    //         goalData={goal}
-                    //         loadGoal={loadGoal}
-                    //     />
-                    // </div>
-                    <></>
-            } */}
-
-            {(typeofGoalData.length > visibleCount) && (
-                <div className="absolute bottom-0 right-0 z-10 flex items-center w-6 h-6 p-1 cursor-pointer bg-amber-200 rounded-3xl" onClick={() => setIsModalTypeofGoalUpdateOpen(true)}>
-                    <span className="text-xs font-medium text-gray-500">
-                        {typeofGoalData.length - visibleCount}
-                    </span>
-                    <Plus color="#858585" size="13px" />
+                ))
+            ) : (
+                <div
+                    className={`cursor-pointer ${labelTagClass} border-dashed`}
+                    style={{ '--primary': '#8c8c8c' } as React.CSSProperties}
+                    onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
+                >
+                    + {t('label.add')}
                 </div>
             )}
 
-            {/*Modal Update and Delete TypeofGoal*/}
-            <div>
-                <TypeofGoalUpdate
-                    isModalTypeofGoalUpdateOpen={isModalTypeofGoalUpdateOpen}
-                    setIsModalTypeofGoalUpdateOpen={setIsModalTypeofGoalUpdateOpen}
-                    typeofGoalData={typeofGoalData}
-                    goal={goal}
-                    loadGoal={loadGoal}
-                    allTypeofGoalData={allTypeofGoalData}
-                    loadTypeofGoal={loadTypeofGoal}
-                />
-            </div>
+            {(typeofGoalData.length > visibleCount) && (
+                <div className="absolute bottom-0 right-0 z-10 flex items-center h-6 px-1.5 cursor-pointer bg-amber-200 rounded-3xl"
+                    onClick={() => setIsModalTypeofGoalUpdateOpen(true)}>
+                    <span className="text-xs font-medium text-gray-600">{typeofGoalData.length - visibleCount}</span>
+                    <Plus color="#595959" size="13px" />
+                </div>
+            )}
+
+            <TypeofGoalUpdate
+                isModalTypeofGoalUpdateOpen={isModalTypeofGoalUpdateOpen}
+                setIsModalTypeofGoalUpdateOpen={setIsModalTypeofGoalUpdateOpen}
+                typeofGoalData={typeofGoalData}
+                goal={goal}
+                loadGoal={loadGoal}
+                allTypeofGoalData={allTypeofGoalData}
+                loadTypeofGoal={loadTypeofGoal}
+            />
         </Flex>
     );
 }

@@ -1,207 +1,209 @@
-import { Button, ColorPicker, DatePicker, Dropdown, Flex, GetProp, Image, Input, InputNumber, MenuProps, Modal, notification, Popconfirm, Progress, Radio, Select, Space, Tag, Upload, UploadFile, UploadProps } from "antd";
-import { useEffect, useState } from "react";
-import { HiOutlineBookmark } from "react-icons/hi";
-import './goalAdd.scss';
-import { Link } from "react-router-dom";
-import { GoalType } from "../../../types/Goal/GoalType";
-import dayjs, { Dayjs, extend } from "dayjs";
-import { DashOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
-import { createGoalAPI, deleteGoalAPI } from "../../../services/api.me.service";
-import TextArea from "antd/es/input/TextArea";
+import { Button, DatePicker, Image, Input, Modal, notification, Radio, Upload, UploadFile, UploadProps } from "antd";
+import { useState } from "react";
+import dayjs, { Dayjs } from "dayjs";
+import { PlusOutlined } from "@ant-design/icons";
+import { LayoutTemplate } from "lucide-react";
 import { RcFile } from "antd/es/upload";
-import { AxiosResponse } from "axios";
+import { useNavigate } from "react-router-dom";
+import TextArea from "antd/es/input/TextArea";
+import './goalAdd.scss';
+import { createGoalAPI } from "../../../services/api.me.service";
+import { useI18n } from "../../../i18n/LanguageContext";
 
-// interface GoalProps {
-//     goalData: GoalType;
-//     loadGoal: () => void;
-// }
 interface GoalAddProps {
-    goalData: GoalType[];
     isModalOpen: boolean;
     setIsModalOpen: (open: boolean) => void;
     loadGoal: () => void;
 }
 
-const GoalAdd = ({ goalData, isModalOpen, setIsModalOpen, loadGoal }: GoalAddProps) => {
+const getBase64 = (file: RcFile): Promise<string> =>
+    new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+    });
+
+const GoalAdd = ({ isModalOpen, setIsModalOpen, loadGoal }: GoalAddProps) => {
+    const { t } = useI18n();
+    const navigate = useNavigate();
 
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [startDate, setStartDate] = useState<Dayjs | null>(dayjs());
-    const [endDate, setEndDate] = useState<Dayjs | null>(); //dayjs().add(3, "day") nếu muốn set mặc định 3 ngày sau start date
-    const [isPublic, setIsPublic] = useState<boolean>(false);
+    const [endDate, setEndDate] = useState<Dayjs | null>(null);
+    const [isPublic, setIsPublic] = useState(false);
+    const [saving, setSaving] = useState(false);
 
-    const handleChange = (e: any) => {
-        setIsPublic(e.target.value);
-        console.log("Đã chọn: ", e.target.value ? "Public" : "No Public");
-    };
+    const [background, setBackground] = useState<RcFile | null>(null);
+    const [fileList, setFileList] = useState<UploadFile[]>([]);
+    const [previewImage, setPreviewImage] = useState('');
+    const [previewOpen, setPreviewOpen] = useState(false);
 
-    useEffect(() => {
+    const today = dayjs().startOf('day');
 
-    }, [goalData])
-
-    const handleCreateGoal = async () => {
-        if (!title || !description || !startDate || !endDate) {
-            notification.error({
-                message: "Missing fields",
-                description: "Please fill in all required fields.",
-            });
-            return;
-        }
-
-        try {
-            const res = await createGoalAPI(
-                title,
-                description,
-                startDate.toISOString(),
-                endDate.toISOString(),
-                isPublic,
-                fileNameBackground,
-            );
-
-            if (res.statusCode === 201) {
-                notification.success({
-                    message: "Goal created successfully",
-                });
-                resetAndCloseModal();
-            }
-            else {
-                throw new Error(res?.message || "Unexpected response");
-            }
-
-            console.log(">>> check res: ", res);
-        } catch (error: any) {
-            console.log(">>> check error: ", error);
-            console.log(error.response?.data?.message);
-
-            notification.error({
-                message: "Create Goal Failed",
-                description: error?.response?.data?.message || error.message || "Unknown error",
-            });
-        }
-    };
-
-    const resetAndCloseModal = () => {
+    const resetAndClose = () => {
         setIsModalOpen(false);
         setTitle("");
         setDescription("");
         setStartDate(dayjs());
-        setEndDate(dayjs().add(3, "day"));
+        setEndDate(null);
         setIsPublic(false);
-        setFileNameBackground(null);
-        setPreviewOpen(false);
-        setPreviewImage('');
+        setBackground(null);
         setFileList([]);
-        loadGoal();
+        setPreviewImage('');
     };
 
-    const [fileNameBackground, setFileNameBackground] = useState<RcFile | null>(null);
-    const [previewOpen, setPreviewOpen] = useState(false);
-    const [previewImage, setPreviewImage] = useState('');
-    const [fileList, setFileList] = useState<UploadFile[]>([]);
-
-    type FileType = Parameters<GetProp<UploadProps, 'beforeUpload'>>[0];
-    const getBase64 = (file: FileType): Promise<string> =>
-        new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.readAsDataURL(file);
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = (error) => reject(error);
-        });
-
-    const handlePreview = async (file: UploadFile) => {
-        if (!file.url && !file.preview) {
-            file.preview = await getBase64(file.originFileObj as FileType);
+    const handleCreateGoal = async () => {
+        if (!title.trim() || !description.trim() || !startDate || !endDate) {
+            notification.error({
+                message: t('form.missingFields'),
+                description: t('form.missingFieldsDesc'),
+            });
+            return;
         }
 
-        setPreviewImage(file.url || (file.preview as string));
-        setPreviewOpen(true);
+        setSaving(true);
+        const res = await createGoalAPI(
+            title.trim(),
+            description.trim(),
+            startDate.format('YYYY-MM-DD'),
+            endDate.format('YYYY-MM-DD'),
+            isPublic,
+            background,
+        );
+        setSaving(false);
+
+        if (res.data) {
+            notification.success({ message: t('goal.created') });
+            resetAndClose();
+            loadGoal();
+        } else {
+            notification.error({ message: t('goal.createFailed'), description: res.message });
+        }
     };
 
     const handleChangeFile: UploadProps['onChange'] = ({ fileList: newFileList }) => {
         setFileList(newFileList);
-        setFileNameBackground(newFileList[0].originFileObj as RcFile);
-        console.log(">>> check fileNameBackground: ", fileNameBackground);
-        console.log(">>> check newFileList[0]: ", newFileList[0]);
-    }
+        setBackground((newFileList[0]?.originFileObj as RcFile) ?? null);
+    };
 
-    const uploadButton = (
-        <button style={{ border: 0, background: 'none' }} type="button">
-            <PlusOutlined />
-            <div style={{ marginTop: 8 }}>Upload</div>
-        </button>
-    );
+    const handlePreview = async (file: UploadFile) => {
+        if (!file.url && !file.preview) {
+            file.preview = await getBase64(file.originFileObj as RcFile);
+        }
+        setPreviewImage(file.url || (file.preview as string));
+        setPreviewOpen(true);
+    };
 
     return (
-        <div className="user-form">
-            <Modal
-                title="Create Goal"
-                closable={{ 'aria-label': 'Custom Close Button' }}
-                open={isModalOpen}
-                onOk={() => handleCreateGoal()}
-                onCancel={() => resetAndCloseModal()}
-                maskClosable={false}
-                okText={"CREATE"}
-            >
-                <div style={{ display: "flex", gap: "15px", flexDirection: "column" }}>
-                    <div>
-                        <span>Title</span>
-                        <Input
-                            placeholder="Enter Title of your Goal"
-                            value={title}
-                            onChange={(event) => setTitle(event.target.value)} />
-                    </div>
-                    <div>
-                        <span>Description</span>
-                        <TextArea
-                            placeholder="Describe for your Stunning Goal"
-                            autoSize={{ minRows: 2, maxRows: 6 }}
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                        />
-                    </div>
-                    <div>
-                        <span>Start Date</span>
-                        <DatePicker value={startDate} onChange={(date) => setStartDate(date)} style={{ width: '100%' }} />
-                    </div>
-                    <div>
-                        <span>End Date</span>
-                        <DatePicker value={endDate} onChange={(date) => setEndDate(date)} style={{ width: '100%' }} />
-                    </div>
-                    <div>
-                        <div style={{ width: "100%" }}>
-                            <Radio.Group onChange={handleChange} value={isPublic}>
-                                <Radio value={true}>Public</Radio>
-                                <Radio value={false}>No Public</Radio>
-                            </Radio.Group>
-                        </div>
-                    </div>
+        <Modal
+            title={t('goal.createTitle')}
+            open={isModalOpen}
+            onOk={handleCreateGoal}
+            onCancel={resetAndClose}
+            confirmLoading={saving}
+            maskClosable={false}
+            okText={t('common.create')}
+            cancelText={t('common.cancel')}
+        >
+            <div className="goal-add">
+                <button type="button" className="goal-add__template" onClick={() => { resetAndClose(); navigate('/templates'); }}>
+                    <LayoutTemplate size={18} />
+                    <span>
+                        <strong>{t('goal.startFromTemplate')}</strong>
+                        <small>{t('goal.startFromTemplateHint')}</small>
+                    </span>
+                </button>
 
-                    <div>
-                        <Upload
-                            // action="https://660d2bd96ddfa2943b33731c.mockapi.io/api/upload"
-                            listType="picture-card"
-                            // fileList={fileList}
-                            onPreview={handlePreview}
-                            onChange={handleChangeFile}
-                        >
-                            {fileList.length >= 1 ? null : uploadButton}
-                        </Upload>
-                        {previewImage && (
-                            <Image
-                                wrapperStyle={{ display: 'none' }}
-                                preview={{
-                                    visible: previewOpen,
-                                    onVisibleChange: (visible) => setPreviewOpen(visible),
-                                    afterOpenChange: (visible) => !visible && setPreviewImage(''),
-                                }}
-                                src={previewImage}
-                            />
-                        )}
-                    </div>
+                <label className="goal-add__field">
+                    <span>{t('form.title')}</span>
+                    <Input
+                        placeholder={t('goal.titlePlaceholder')}
+                        value={title}
+                        maxLength={200}
+                        onChange={(event) => setTitle(event.target.value)} />
+                </label>
+                <label className="goal-add__field">
+                    <span>{t('form.description')}</span>
+                    <TextArea
+                        placeholder={t('goal.descriptionPlaceholder')}
+                        autoSize={{ minRows: 2, maxRows: 6 }}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                    />
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                    <label className="goal-add__field">
+                        <span>{t('form.startDate')}</span>
+                        <DatePicker
+                            value={startDate}
+                            format="DD/MM/YYYY"
+                            onChange={(date) => {
+                                setStartDate(date);
+                                if (date && endDate && endDate.isBefore(date, 'day')) setEndDate(null);
+                            }}
+                            disabledDate={(day) => day.isBefore(today, 'day')}
+                            style={{ width: '100%' }}
+                        />
+                    </label>
+                    <label className="goal-add__field">
+                        <span>{t('form.endDate')}</span>
+                        <DatePicker
+                            value={endDate}
+                            format="DD/MM/YYYY"
+                            onChange={setEndDate}
+                            disabledDate={(day) => day.isBefore(startDate ?? today, 'day')}
+                            style={{ width: '100%' }}
+                        />
+                    </label>
                 </div>
-            </Modal>
-        </div>
+                <div className="goal-add__field">
+                    <span>{t('form.visibility')}</span>
+                    <Radio.Group onChange={(e) => setIsPublic(e.target.value)} value={isPublic}>
+                        <Radio value={true}>{t('form.public')}</Radio>
+                        <Radio value={false}>{t('form.private')}</Radio>
+                    </Radio.Group>
+                </div>
+
+                <div className="goal-add__field">
+                    <span>{t('goal.cardImageOptional')}</span>
+                    <Upload
+                        listType="picture-card"
+                        accept="image/png,image/jpeg,image/webp"
+                        fileList={fileList}
+                        beforeUpload={() => false}
+                        onPreview={handlePreview}
+                        onChange={handleChangeFile}
+                        maxCount={1}
+                    >
+                        {fileList.length >= 1 ? null : (
+                            <button style={{ border: 0, background: 'none', color: 'inherit' }} type="button">
+                                <PlusOutlined />
+                                <div style={{ marginTop: 8 }}>{t('common.upload')}</div>
+                            </button>
+                        )}
+                    </Upload>
+                    {previewImage && (
+                        <Image
+                            wrapperStyle={{ display: 'none' }}
+                            preview={{
+                                visible: previewOpen,
+                                onVisibleChange: (visible) => setPreviewOpen(visible),
+                                afterOpenChange: (visible) => !visible && setPreviewImage(''),
+                            }}
+                            src={previewImage}
+                        />
+                    )}
+                </div>
+            </div>
+        </Modal>
     )
 }
+
+export const GoalAddButtonLabel = ({ onClick }: { onClick: () => void }) => {
+    const { t } = useI18n();
+    return <Button type="primary" icon={<PlusOutlined />} onClick={onClick}>{t('goal.addNew')}</Button>;
+};
 
 export default GoalAdd;

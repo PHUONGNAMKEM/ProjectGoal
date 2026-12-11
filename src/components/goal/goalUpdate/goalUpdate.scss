@@ -1,37 +1,58 @@
-$border-color: var(--color-hex);
+.goal-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 24px;
+  padding-top: 8px;
 
-@mixin size($width, $height: $width) {
-  width: $width;
-  height: $height;
-}
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
 
-.goal-card {
-  border: 1px solid var(--color-hex);
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 10px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
 
-  &-content {
-    &-top {
-      &:hover {
-        // background-color: red;
-        // @include size(1rem, 2rem)
-      }
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    > span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    // the editor has a fixed height and its toolbar sits on top: leave room below it
+    .quill {
+      margin-bottom: 44px !important;
     }
   }
 
-  &-title {
-    cursor: pointer;
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 16px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border-default);
+
+    h4 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
   }
-
-}
-
-:where(.css-dev-only-do-not-override-zg0ahe).ant-upload-wrapper.ant-upload-picture-card-wrapper .ant-upload.ant-upload-select {
-  width: 70px;
-  height: 70px;
-  margin: 10px 0;
 }

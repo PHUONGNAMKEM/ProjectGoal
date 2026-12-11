@@ -1,15 +1,13 @@
-import { Button, Checkbox, CheckboxProps, ColorPicker, Divider, Flex, Modal, notification, Popconfirm } from "antd";
-import { useEffect, useState } from "react";
-
-import TextArea from "antd/es/input/TextArea";
+import { Button, Checkbox, CheckboxProps, ColorPicker, Divider, Flex, Input, Modal, notification, Popconfirm } from "antd";
+import { useState } from "react";
 import { DeleteOutlined } from "@ant-design/icons";
-import { Bomb, Pencil, X } from "lucide-react";
-import { TaskType } from "../../../../types/TaskType";
+import { Pencil, Trash2, X } from "lucide-react";
 import { GoalType } from "../../../../types/Goal/GoalType";
-import { addTypeofGoalToGoalTypeAPI, deleteAllTypeofGoalAPI, deleteTypeofGoalAPI, updateTypeofGoalAPI } from "../../../../services/api.me.service";
 import { TypeofGoal } from "../../../../types/Goal/TypeofGoal";
+import { addTypeofGoalToGoalTypeAPI, deleteAllTypeofGoalAPI, deleteTypeofGoalAPI, updateTypeofGoalAPI } from "../../../../services/api.me.service";
 import ButtonAddNewTypeofGoal from "../typeofGoalAdd/buttonAddNewTypeofGoal";
-import { GoalTypeBetween } from "../../../../types/Goal/GoalTypeBetween";
+import { labelTagClass } from "../typeofGoal";
+import { useI18n } from "../../../../i18n/LanguageContext";
 
 interface TypeofGoalUpdateProps {
     isModalTypeofGoalUpdateOpen: boolean;
@@ -17,296 +15,165 @@ interface TypeofGoalUpdateProps {
     typeofGoalData?: TypeofGoal[];
     loadGoal: () => void;
     allTypeofGoalData: TypeofGoal[];
-    task?: TaskType | null;
-    loadTask?: () => void;
     goal: GoalType;
     loadTypeofGoal: () => void;
 }
 
-const TypeofGoalUpdate = ({ isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpdateOpen, task, typeofGoalData, goal, loadGoal, allTypeofGoalData, loadTypeofGoal }: TypeofGoalUpdateProps) => {
-
-    const [nameType, setNameType] = useState<string | undefined>("");
-    const [theme, setTheme] = useState<string | undefined>("");
+// Pick the labels of a goal, and create / edit / delete labels
+const TypeofGoalUpdate = ({ isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpdateOpen, typeofGoalData = [], goal, loadGoal, allTypeofGoalData, loadTypeofGoal }: TypeofGoalUpdateProps) => {
+    const { t } = useI18n();
+    const [nameType, setNameType] = useState("");
+    const [theme, setTheme] = useState("#1677ff");
     const [idTypeGoal, setIdTypeGoal] = useState<number>(0);
     const [isModalUpdateOpen, setIsModalUpdateOpen] = useState(false);
 
-    const resetAndCloseModalView = () => {
-        setIsModalTypeofGoalUpdateOpen(false);
-    };
-
-    const resetAndCloseModalUpdate = () => {
-        setIsModalUpdateOpen(false);
+    const reload = () => {
         loadGoal();
         loadTypeofGoal();
     };
 
-    useEffect(() => {
-        // loadTypeofGoal();
-    }, [allTypeofGoalData]);
-
+    const openEdit = (type: TypeofGoal) => {
+        setNameType(type.nameType);
+        setTheme(type.theme || '#1677ff');
+        setIdTypeGoal(type.idTypeGoal);
+        setIsModalUpdateOpen(true);
+    };
 
     const handleUpdateTypeofGoal = async () => {
-        if (!nameType || !nameType.trim()) {
-            notification.error({
-                message: "Missing Title",
-                description: "Please fill in your Name Type",
-            });
+        if (!nameType.trim() || !theme.trim()) {
+            notification.error({ message: t('form.missingFields'), description: t('label.nameRequired') });
             return;
-        };
-        if (!theme || !theme.trim()) {
-            notification.error({
-                message: "Missing Title",
-                description: "Please fill in your Name Type",
-            });
-            return;
-        };
+        }
 
-        try {
-            const res = await updateTypeofGoalAPI(
-                nameType,
-                theme,
-                idTypeGoal
-            );
-
-            if (res?.data) {
-                resetAndCloseModalUpdate();
-            }
-        } catch (error: any) {
-            notification.error({
-                message: "Update TypeofGoal Failed",
-                description: error?.response?.data?.message || "Unknown error",
-            });
+        const res = await updateTypeofGoalAPI(nameType.trim(), theme, idTypeGoal);
+        if (res?.data) {
+            setIsModalUpdateOpen(false);
+            reload();
+        } else {
+            notification.error({ message: t('label.updateFailed'), description: res.message });
         }
     }
 
-    const handleSetDataTypeofGoal = async (nameTypeVar: string, themeVar: string, idTypeGoal: number) => {
-        setIsModalUpdateOpen(true);
-        setNameType(nameTypeVar);
-        setTheme(themeVar);
-        setIdTypeGoal(idTypeGoal);
-    }
+    // Remove the label from this goal only
+    const handleRemoveFromGoal = async (id: number) => {
+        const res = await deleteTypeofGoalAPI(id, goal.idGoal);
+        if (res?.data) reload();
+        else notification.error({ message: t('common.error'), description: res.message });
+    };
 
-    const handleDeleteTypeofGoal = async (idTypeGoal: number) => {
-        // Kiểm tra: nếu là type của goal đó (typeofGoalData) -> thì gọi API xóa bảng goalType
-        const inTypeofGoalData = typeofGoalData!.some(
-            (gt) => gt.idTypeGoal === idTypeGoal
-        );
-
-        // Kiểm tra: nếu là type trong bảng typeofGoal (tất cả các type) -> thì gọi API xóa bảng typeofGoal
-        const inAllTypeofGoalData = allTypeofGoalData.some(
-            (t) => t.idTypeGoal === idTypeGoal
-        );
-
-        try {
-            if (inTypeofGoalData) {
-                const res = await deleteTypeofGoalAPI(idTypeGoal, goal.idGoal);
-
-                if (res?.data) {
-                    resetAndCloseModalUpdate();
-                }
-            }
-            else {
-                const res = await deleteAllTypeofGoalAPI(idTypeGoal);
-
-                if (res?.data) {
-                    resetAndCloseModalUpdate();
-                }
-            }
-
-        } catch (error: any) {
-            notification.error({
-                message: "Delete TypeofGoal Failed",
-                description: error?.response?.data?.message || "Unknown error",
-            });
+    // Delete the label everywhere
+    const handleDeleteLabel = async (id: number) => {
+        const res = await deleteAllTypeofGoalAPI(id);
+        if (res?.data) {
+            setIsModalUpdateOpen(false);
+            reload();
+        } else {
+            notification.error({ message: t('common.error'), description: res.message });
         }
-    }
-
-
+    };
 
     const handleSelectTypeofGoal: CheckboxProps['onChange'] = async (e) => {
-        try {
-            const res = await addTypeofGoalToGoalTypeAPI(e.target.value, goal.idGoal);
-
-            if (res.data) {
-                loadGoal();
-                loadTypeofGoal();
-            }
-        } catch (error: any) {
-            notification.error({
-                message: "Create Goal Failed",
-                description: error?.response?.data?.message || error.message || "Unknown error",
-            });
-        }
+        const id = Number(e.target.value);
+        const res = e.target.checked
+            ? await addTypeofGoalToGoalTypeAPI(id, goal.idGoal)
+            : await deleteTypeofGoalAPI(id, goal.idGoal);
+        if (res.data) reload();
+        else notification.error({ message: t('common.error'), description: res.message });
     };
 
     return (
         <>
             <Modal
-                title={goal.title}
-                closable={{ 'aria-label': 'Custom Close Button' }}
+                title={t('label.manageTitle', { title: goal.title })}
                 open={isModalTypeofGoalUpdateOpen}
-                // onOk={() => resetAndCloseModalView()}
-                onCancel={() => resetAndCloseModalView()}
-                maskClosable={false}
-                okText={"OK"}
+                onCancel={() => setIsModalTypeofGoalUpdateOpen(false)}
+                maskClosable
                 footer={[
-                    <Button key="ok" type="primary" onClick={() => resetAndCloseModalView()}>
-                        Ok
+                    <Button key="ok" type="primary" onClick={() => setIsModalTypeofGoalUpdateOpen(false)}>
+                        {t('common.done')}
                     </Button>
                 ]}
             >
-                <Divider>All TypeofGoal - Select your Label</Divider>
-
+                <Divider>{t('label.allLabels')}</Divider>
                 <div>
-                    {allTypeofGoalData!.map(type => {
-                        return (
-                            <Flex justify="space-between" gap={12} className="mb-1" key={type.idTypeGoal}>
-                                <Checkbox
-                                    value={type.idTypeGoal}
-                                    checked={typeofGoalData?.some(gt => gt.idTypeGoal === type.idTypeGoal)}
-                                    onChange={(e) => {
-                                        // handleSetDataTypeofGoal(type?.nameType, type?.theme, type?.idTypeGoal);
-                                        handleSelectTypeofGoal(e)
-                                    }}></Checkbox>
-
-                                <div
-                                    onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
-                                    key={type.idTypeGoal}
-                                    className="
-                                        px-2 py-0.5 text-sm rounded border flex-1 
-                                        [color:var(--primary)]
-                                        [border-color:color-mix(in_oklch,var(--primary)_75%,white)]
-                                        [background-color:color-mix(in_oklch,var(--primary)_12%,white)]
-                                    "
-                                    style={
-                                        {
-                                            '--primary': type?.theme || '#1677ff',
-                                            fontWeight: 400,
-                                        } as React.CSSProperties
-                                    }
-                                >
-
-                                    <div className="flex justify-between">
-                                        {
-                                            type?.nameType
-                                        }
-                                    </div>
-                                </div>
-                                <Pencil size={20} color="#737373" className="cursor-pointer"
-                                    onClick={() => handleSetDataTypeofGoal(type?.nameType, type?.theme, type?.idTypeGoal)}
-                                />
-                            </Flex>
-                        );
-                    })}
+                    {allTypeofGoalData.length === 0 && (
+                        <p className="text-center text-[var(--text-muted)]">{t('label.empty')}</p>
+                    )}
+                    {allTypeofGoalData.map(type => (
+                        <Flex justify="space-between" align="center" gap={12} className="mb-1.5" key={type.idTypeGoal}>
+                            <Checkbox
+                                value={type.idTypeGoal}
+                                checked={typeofGoalData.some(gt => gt.idTypeGoal === type.idTypeGoal)}
+                                onChange={handleSelectTypeofGoal}
+                            />
+                            <div
+                                className={`flex-1 ${labelTagClass}`}
+                                style={{ '--primary': type?.theme || '#1677ff', fontWeight: 500 } as React.CSSProperties}
+                            >
+                                {type?.nameType}
+                            </div>
+                            <Pencil size={18} className="cursor-pointer text-[var(--text-muted)]" onClick={() => openEdit(type)} />
+                        </Flex>
+                    ))}
                 </div>
-                <Divider>Your Label</Divider>
 
-                <div style={{ display: "flex", gap: "15px", flexDirection: "column" }}>
-                    <div>
-                        {typeofGoalData!.map(type => {
-                            return (
-                                <Flex justify="space-between" gap={12} className="mb-1">
-                                    <div
-                                        onClick={() => setIsModalTypeofGoalUpdateOpen(true)}
-                                        key={type.idTypeGoal}
-                                        className="
-                                        px-2 py-0.5 text-sm rounded border flex-1 
-                                        [color:var(--primary)]
-                                        [border-color:color-mix(in_oklch,var(--primary)_75%,white)]
-                                        [background-color:color-mix(in_oklch,var(--primary)_12%,white)]
-                                    "
-                                        style={
-                                            {
-                                                '--primary': type?.theme || '#1677ff',
-                                                fontWeight: 400,
-                                            } as React.CSSProperties
-                                        }
-                                    >
-                                        <div className="flex justify-between">
-                                            {
-                                                type?.nameType
-                                            }
-                                            <X size={20} color="#737373" className="cursor-pointer"
-                                                onClick={() => handleDeleteTypeofGoal(type?.idTypeGoal)}
-                                            />
-                                        </div>
-                                    </div>
+                <Divider>{t('label.thisGoal')}</Divider>
+                <div className="flex flex-col gap-1.5">
+                    {typeofGoalData.length === 0 && (
+                        <p className="text-center text-[var(--text-muted)]">{t('label.noneOnGoal')}</p>
+                    )}
+                    {typeofGoalData.map(type => (
+                        <div
+                            key={type.idTypeGoal}
+                            className={`flex items-center justify-between ${labelTagClass}`}
+                            style={{ '--primary': type?.theme || '#1677ff', fontWeight: 500 } as React.CSSProperties}
+                        >
+                            {type?.nameType}
+                            <X size={18} className="cursor-pointer opacity-70 hover:opacity-100"
+                                onClick={() => handleRemoveFromGoal(type.idTypeGoal)} />
+                        </div>
+                    ))}
+                </div>
 
-                                    <Pencil size={20} color="#737373" className="cursor-pointer"
-                                        onClick={() => handleSetDataTypeofGoal(type?.nameType, type?.theme, type?.idTypeGoal)}
-                                    />
-                                </Flex>
-                            );
-                        })}
-                    </div>
-
-                    <div className="text-xl">
-                        <ButtonAddNewTypeofGoal
-                            idGoal={goal.idGoal}
-                            goalData={goal}
-                            loadGoal={loadGoal}
-                            loadTypeofGoal={loadTypeofGoal}
-                        />
-                    </div>
+                <div className="mt-3">
+                    <ButtonAddNewTypeofGoal
+                        idGoal={goal.idGoal}
+                        goalData={goal}
+                        loadGoal={loadGoal}
+                        loadTypeofGoal={loadTypeofGoal}
+                    />
                 </div>
             </Modal>
 
             <Modal
-                title="Update Type"
-                closable={{ 'aria-label': 'Custom Close Button' }}
+                title={t('label.editTitle')}
                 open={isModalUpdateOpen}
-                onOk={() => handleUpdateTypeofGoal()}
-                onCancel={() => resetAndCloseModalUpdate()}
+                onOk={handleUpdateTypeofGoal}
+                onCancel={() => setIsModalUpdateOpen(false)}
                 maskClosable={false}
-                okText={"UPDATE"}
+                okText={t('common.save')}
+                cancelText={t('common.cancel')}
             >
-                <div style={{ display: "flex", gap: "15px", flexDirection: "column" }}>
-                    <div>
-                        <span>Name Type</span>
-                        <TextArea
-                            autoSize={{ minRows: 3, maxRows: 6 }}
-                            value={nameType}
-                            onChange={(e) => setNameType(e.target.value)}
-                        // key={isModalTaskUpdateOpen.toString()}
-                        >
-                        </TextArea>
+                <div className="flex flex-col gap-4 pt-2">
+                    <label className="flex flex-col gap-1.5">
+                        <span className="text-sm font-medium text-[var(--text-secondary)]">{t('label.name')}</span>
+                        <Input value={nameType} maxLength={100} onChange={(e) => setNameType(e.target.value)} />
+                    </label>
+                    <div className="flex flex-col gap-1.5">
+                        <span className="text-sm font-medium text-[var(--text-secondary)]">{t('label.color')}</span>
+                        <ColorPicker value={theme} showText disabledAlpha onChangeComplete={(color) => setTheme(color.toHexString())} />
                     </div>
-                    <div>
-                        <span>Theme</span>
-                        <TextArea
-                            autoSize={{ minRows: 1, maxRows: 6 }}
-                            value={theme}
-                            onChange={(e) => setTheme(e.target.value)}
-                        // key={isModalTaskUpdateOpen.toString()}
-                        >
-                        </TextArea>
-
-                        <ColorPicker value={theme}
-                            size="small"
-                            onChange={(color) => {
-                                const hex = color.toHexString();
-                                setTheme(hex);
-                            }}
-                        />
-                    </div>
-
-
                     <div>
                         <Popconfirm
-                            title="Delete Label"
-                            description="This will remove this label from all goal?"
-                            okText="Yes"
-                            cancelText="No"
+                            title={t('label.deleteTitle')}
+                            description={t('label.deleteConfirm')}
+                            okText={t('common.delete')}
+                            cancelText={t('common.cancel')}
+                            okButtonProps={{ danger: true }}
                             icon={<DeleteOutlined style={{ color: 'red' }} />}
-                            onConfirm={() => handleDeleteTypeofGoal(idTypeGoal)}
+                            onConfirm={() => handleDeleteLabel(idTypeGoal)}
                         >
-                            <Button
-                                danger
-                                type="primary"
-                                icon={<Bomb />}
-                                iconPosition="end">
-                                Delete
-                            </Button>
+                            <Button danger icon={<Trash2 size={15} />}>{t('label.deleteEverywhere')}</Button>
                         </Popconfirm>
                     </div>
                 </div>

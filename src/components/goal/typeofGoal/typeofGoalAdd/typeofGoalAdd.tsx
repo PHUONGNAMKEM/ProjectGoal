@@ -1,17 +1,9 @@
-import { Button, ColorPicker, DatePicker, Dropdown, Flex, GetProp, Image, Input, InputNumber, MenuProps, Modal, notification, Popconfirm, Progress, Radio, Select, Space, Tag, Upload, UploadFile, UploadProps } from "antd";
-import { useEffect, useState } from "react";
-import { HiOutlineBookmark } from "react-icons/hi";
-import { Link } from "react-router-dom";
-import { GoalType } from "../../../../types/Goal/GoalType";
-import dayjs, { Dayjs, extend } from "dayjs";
-import { DashOutlined, PlusOutlined, SettingOutlined } from "@ant-design/icons";
-import { createGoalAPI, createTypeofGoalAPI, deleteGoalAPI } from "../../../../services/api.me.service";
-import TextArea from "antd/es/input/TextArea";
-import { RcFile } from "antd/es/upload";
-import { AxiosResponse } from "axios";
+import { ColorPicker, Input, Modal, notification } from "antd";
+import { useState } from "react";
+import { createTypeofGoalAPI } from "../../../../services/api.me.service";
+import { useI18n } from "../../../../i18n/LanguageContext";
 
 interface TypeofGoalAddProps {
-    goalData: GoalType;
     isModalOpen: boolean;
     setIsModalOpen: (open: boolean) => void;
     loadGoal: () => void;
@@ -19,100 +11,64 @@ interface TypeofGoalAddProps {
     loadTypeofGoal: () => void;
 }
 
-const TypeofGoalAdd = ({ goalData, isModalOpen, setIsModalOpen, loadGoal, idGoal, loadTypeofGoal }: TypeofGoalAddProps) => {
-
+// Create a new label and add it to the goal
+const TypeofGoalAdd = ({ isModalOpen, setIsModalOpen, loadGoal, idGoal, loadTypeofGoal }: TypeofGoalAddProps) => {
+    const { t } = useI18n();
     const [nameType, setNameType] = useState("");
     const [colorHex, setColorHex] = useState('#1677ff');
+    const [saving, setSaving] = useState(false);
 
-
-    useEffect(() => {
-
-    }, [goalData])
-
-    const handleCreateGoal = async () => {
-        if (!nameType || !colorHex) {
-            notification.error({
-                message: "Missing fields",
-                description: "Please fill in all required fields. (NameType or Theme)",
-            });
-            return;
-        }
-
-        try {
-            const res = await createTypeofGoalAPI(
-                nameType,
-                colorHex,
-                idGoal
-            );
-
-            if (res.data) {
-                // notification.success({
-                //     message: "Type of Goal created successfully",
-                // });
-                resetAndCloseModal();
-            }
-            else {
-                throw new Error(res.message || "Unexpected response");
-            }
-
-            console.log(">>> check res: ", res);
-        } catch (error: any) {
-            console.log(">>> check error: ", error);
-            // console.log(error.response?.data?.message);
-
-            notification.error({
-                message: "Create Goal Failed",
-                description: error?.response?.data?.message || error.message || "Unknown error",
-            });
-        }
-    };
-
-    const resetAndCloseModal = () => {
+    const close = () => {
         setNameType("");
         setColorHex("#1677ff");
         setIsModalOpen(false);
-        loadGoal();
-        loadTypeofGoal();
+    };
+
+    const handleCreate = async () => {
+        if (!nameType.trim()) {
+            notification.error({ message: t('form.missingFields'), description: t('label.nameRequired') });
+            return;
+        }
+
+        setSaving(true);
+        const res = await createTypeofGoalAPI(nameType.trim(), colorHex, idGoal);
+        setSaving(false);
+
+        if (res.data) {
+            close();
+            loadGoal();
+            loadTypeofGoal();
+        } else {
+            notification.error({ message: t('label.createFailed'), description: res.message });
+        }
     };
 
     return (
-        <div className="user-form">
-            <Modal
-                title="Create New Type"
-                closable={{ 'aria-label': 'Custom Close Button' }}
-                open={isModalOpen}
-                onOk={() => handleCreateGoal()}
-                onCancel={() => resetAndCloseModal()}
-                maskClosable={false}
-                okText={"CREATE"}
-            >
-                <div style={{ display: "flex", gap: "15px", flexDirection: "column" }}>
-                    <div>
-                        <span>Name</span>
-                        <Input
-                            placeholder="Enter Name for Type of Goal"
-                            value={nameType}
-                            onChange={(event) => setNameType(event.target.value)} />
-                    </div>
-                    <div>
-                        <span>Theme</span>
-                        <TextArea
-                            placeholder="Your style..."
-                            autoSize={{ minRows: 2, maxRows: 6 }}
-                            value={colorHex}
-                            onChange={(e) => setColorHex(e.target.value)}
-                        />
-                        <ColorPicker value={colorHex}
-                            size="small"
-                            onChange={(color) => {
-                                const hex = color.toHexString();
-                                setColorHex(hex);
-                            }}
-                        />
-                    </div>
+        <Modal
+            title={t('label.createTitle')}
+            open={isModalOpen}
+            onOk={handleCreate}
+            onCancel={close}
+            confirmLoading={saving}
+            maskClosable={false}
+            okText={t('common.create')}
+            cancelText={t('common.cancel')}
+        >
+            <div className="flex flex-col gap-4 pt-2">
+                <label className="flex flex-col gap-1.5">
+                    <span className="text-sm font-medium text-[var(--text-secondary)]">{t('label.name')}</span>
+                    <Input
+                        placeholder={t('label.namePlaceholder')}
+                        value={nameType}
+                        maxLength={100}
+                        onChange={(event) => setNameType(event.target.value)} />
+                </label>
+                <div className="flex flex-col gap-1.5">
+                    <span className="text-sm font-medium text-[var(--text-secondary)]">{t('label.color')}</span>
+                    <ColorPicker value={colorHex} showText disabledAlpha onChangeComplete={(color) => setColorHex(color.toHexString())} />
                 </div>
-            </Modal>
-        </div>
+            </div>
+        </Modal>
     )
 }
 

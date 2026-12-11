@@ -1,29 +1,45 @@
-$border-color: var(--color-hex);
-@mixin size($width, $height: $width) {
-  width: $width;
-  height: $height;
-}
-.goal-card {
-  border: 1px solid var(--color-hex);
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 10px;
-  position: relative;
+.goal-add {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: 14px;
+  padding-top: 6px;
 
-  &-content {
-    &-top {
-      &:hover {
-        // background-color: red;
-        // @include size(1rem, 2rem)
-      }
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    > span {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
     }
   }
 
-  &-title {
+  &__template {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px 12px;
+    text-align: left;
+    border-radius: 10px;
+    border: 1px dashed var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
     cursor: pointer;
-  }
 
+    span {
+      display: flex;
+      flex-direction: column;
+    }
+
+    small {
+      color: var(--text-secondary);
+    }
+
+    &:hover {
+      filter: brightness(1.05);
+    }
+  }
 }

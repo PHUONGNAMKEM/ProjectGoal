@@ -1,34 +1,164 @@
-$border-color: var(--color-hex);
-
-@mixin size($width, $height: $width) {
-  width: $width;
-  height: $height;
-}
-
 .goal-card {
-  border: 2px solid var(--color-hex);
-  background-color: #fff;
-  border-radius: 8px;
-  padding: 10px;
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
-  // height: 260px;
+  gap: 10px;
+  height: 100%;
+  min-height: 250px;
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background-color: var(--surface);
+  color: var(--text-color);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 
-  &-content {
-    &-top {
-      &:hover {
-        // background-color: red;
-        // @include size(1rem, 2rem)
-      }
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 2px;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+    cursor: pointer;
+    transition: background 0.15s, opacity 0.15s, color 0.15s;
+
+    &:hover {
+      opacity: 1;
+      background: rgba(127, 127, 127, 0.16);
+    }
+
+    &--active {
+      opacity: 1;
+      color: #faad14;
     }
   }
 
-  &-title {
-    cursor: pointer;
+  &__title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: inherit !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+
+    &:hover {
+      color: var(--accent) !important;
+    }
   }
 
+  &__desc {
+    margin: 0;
+    min-height: 2.9em;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 
+  &__progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+
+    .ant-progress {
+      flex: 1;
+      margin: 0;
+    }
+  }
+
+  &__footer {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  &__dates {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  &__deadline {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    text-align: right;
+
+    &--overdue {
+      color: #ff4d4f;
+    }
+
+    &--dueSoon {
+      color: #fa8c16;
+    }
+
+    &--done {
+      color: #52c41a;
+    }
+  }
+
+  // Card with a custom color or image: text uses the card's own text color
+  &--custom {
+    border-color: transparent;
+
+    .goal-card__desc,
+    .goal-card__footer {
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    .goal-card__footer {
+      border-top-color: rgba(127, 127, 127, 0.35);
+    }
+
+    .goal-card__title:hover {
+      color: inherit !important;
+      text-decoration: underline;
+    }
+
+    .goal-card__deadline {
+      color: inherit;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.2);
+    }
+  }
+
+  &--dark .icon-btn--active {
+    color: #ffd666;
+  }
 }

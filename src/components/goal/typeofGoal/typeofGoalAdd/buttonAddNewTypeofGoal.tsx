@@ -1,11 +1,10 @@
+import { Button } from "antd";
 import { CircleFadingPlus } from "lucide-react";
-import { createTypeofGoalAPI } from "../../../../services/api.me.service";
 import { useState } from "react";
 import TypeofGoalAdd from "./typeofGoalAdd";
 import { GoalType } from "../../../../types/Goal/GoalType";
-import { Button } from "antd";
+import { useI18n } from "../../../../i18n/LanguageContext";
 import './buttonAddNewTypeofGoal.scss'
-
 
 interface ButtonAddNewTypeofGoalProps {
     idGoal: number | undefined;
@@ -14,25 +13,23 @@ interface ButtonAddNewTypeofGoalProps {
     loadTypeofGoal: () => void;
 }
 
-const ButtonAddNewTypeofGoal = ({ idGoal, goalData, loadGoal, loadTypeofGoal }: ButtonAddNewTypeofGoalProps) => {
+const ButtonAddNewTypeofGoal = ({ idGoal, loadGoal, loadTypeofGoal }: ButtonAddNewTypeofGoalProps) => {
+    const { t } = useI18n();
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     return (
         <>
-            {/* <CircleFadingPlus color="#858585" size={"20px"} style={{ marginLeft: "10px", cursor: "pointer" }}
-
+            <Button
+                type="dashed"
+                icon={<CircleFadingPlus size={16} />}
                 onClick={() => setIsModalOpen(true)}
-            /> */}
-
-            <Button className="border-none no-hover"
-                icon={<CircleFadingPlus color="#858585" size={"20px"} style={{ marginLeft: "10px", cursor: "pointer" }} />}
-                onClick={() => setIsModalOpen(true)}
-                iconPosition={"end"}
-            >Create a new label</Button>
+                className="mt-2"
+            >
+                {t('label.create')}
+            </Button>
 
             <TypeofGoalAdd
                 idGoal={idGoal}
-                goalData={goalData}
                 isModalOpen={isModalOpen}
                 setIsModalOpen={setIsModalOpen}
                 loadGoal={loadGoal}
