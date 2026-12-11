@@ -5,6 +5,7 @@ import { GoalType } from "../../../types/Goal/GoalType";
 import { GoalAppearancePayload, updateGoalAppearanceAPI } from "../../../services/api.me.service";
 import { goalImageUrl, isDarkColor, PRESET_COLORS } from "../../../utils/appearance";
 import { useI18n } from "../../../i18n/LanguageContext";
+import { ACCEPTED_IMAGE_TYPES, compressImage, MAX_ORIGINAL_MB, MAX_UPLOAD_MB } from "../../../utils/compressImage";
 import ColorSwatches from "./ColorSwatches";
 
 type SurfaceMode = 'default' | 'color' | 'image';
@@ -17,8 +18,7 @@ interface SurfaceDraft {
     previewUrl: string | null; // current image or the newly picked file
 }
 
-const MAX_IMAGE_MB = 5;
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
+const MB = 1024 * 1024;
 
 const initialDraft = (color: string | null, image: string | null): SurfaceDraft => {
     const imageUrl = goalImageUrl(image);
@@ -130,26 +130,35 @@ const GoalAppearanceModal = ({ open, goal, onClose, onSaved, initialTab = 'card'
 
             {draft.mode === 'image' && (
                 <Upload.Dragger
-                    accept={ACCEPTED_TYPES.join(',')}
+                    accept={ACCEPTED_IMAGE_TYPES.join(',')}
                     showUploadList={false}
                     multiple={false}
                     beforeUpload={(file) => {
-                        if (!ACCEPTED_TYPES.includes(file.type)) {
+                        if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
                             notification.error({ message: t('appearance.invalidImage') });
                             return Upload.LIST_IGNORE;
                         }
-                        if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-                            notification.error({ message: t('appearance.imageTooLarge', { size: MAX_IMAGE_MB }) });
+                        if (file.size > MAX_ORIGINAL_MB * MB) {
+                            notification.error({ message: t('appearance.imageTooLarge', { size: MAX_ORIGINAL_MB }) });
                             return Upload.LIST_IGNORE;
                         }
-                        setDraft({ ...draft, file, previewUrl: URL.createObjectURL(file) });
+                        // shrink it in the browser first; the server stores the small copy
+                        compressImage(file)
+                            .then(small => {
+                                if (small.size > MAX_UPLOAD_MB * MB) {
+                                    notification.error({ message: t('appearance.imageTooLarge', { size: MAX_UPLOAD_MB }) });
+                                    return;
+                                }
+                                setDraft({ ...draft, file: small, previewUrl: URL.createObjectURL(small) });
+                            })
+                            .catch(() => notification.error({ message: t('appearance.invalidImage') }));
                         return false; // upload when saving
                     }}
                 >
                     <div className="flex flex-col items-center gap-1 py-2">
                         <ImagePlus size={26} className="text-[var(--accent)]" />
                         <span>{draft.previewUrl ? t('appearance.replaceImage') : t('appearance.uploadImage')}</span>
-                        <span className="text-xs text-[var(--text-muted)]">{t('appearance.imageRules', { size: MAX_IMAGE_MB })}</span>
+                        <span className="text-xs text-[var(--text-muted)]">{t('appearance.imageRules', { size: MAX_ORIGINAL_MB })}</span>
                     </div>
                 </Upload.Dragger>
             )}

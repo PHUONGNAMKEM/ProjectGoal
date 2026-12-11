@@ -1,4 +1,3 @@
-import { RcFile } from "antd/es/upload";
 import { GoalType } from "../types/Goal/GoalType";
 import { User } from "../types/UserType";
 import axios from "./axios.customize";
@@ -73,7 +72,7 @@ const deleteGoalAPI = (id: number) => {
     return asResult<GoalType>(axios.delete(`/api/goal/${id}`));
 }
 
-const createGoalAPI = (title: string, description: string, startDate: string, endDate: string, isPublic: boolean, fileNameBackground: RcFile | null) => {
+const createGoalAPI = (title: string, description: string, startDate: string, endDate: string, isPublic: boolean, fileNameBackground: File | null) => {
     const bodyFormData = new FormData();
     bodyFormData.append("title", title);
     bodyFormData.append("description", description);

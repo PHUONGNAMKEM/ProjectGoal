@@ -9,10 +9,15 @@ export const PRESET_COLORS = [
     '#e6f4ff', '#e6fffb', '#f6ffed', '#fffbe6', '#fff2e8', '#fff0f6', '#f9f0ff', '#262626',
 ];
 
+// URL of a stored goal image (decision D-018):
+// - "goals/<idUser>/<hash>.webp": new storage, served at /uploads
+// - "<uuid>.jpg": old images in public/images/backgroundGoal
+// - "http(s)://...": already a full URL (e.g. cloud storage later)
 // Old goals were saved with "background_default.jpg": treat it as "no image"
 export const goalImageUrl = (fileName?: string | null): string | null => {
     if (!fileName || fileName === LEGACY_DEFAULT_IMAGE) return null;
     if (/^https?:\/\//.test(fileName)) return fileName;
+    if (fileName.includes('/')) return `${BACKEND_URL}/uploads/${fileName}`;
     return `${BACKEND_URL}/images/backgroundGoal/${fileName}`;
 };
 

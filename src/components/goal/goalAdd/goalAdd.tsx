@@ -9,6 +9,7 @@ import TextArea from "antd/es/input/TextArea";
 import './goalAdd.scss';
 import { createGoalAPI } from "../../../services/api.me.service";
 import { useI18n } from "../../../i18n/LanguageContext";
+import { ACCEPTED_IMAGE_TYPES, compressImage, MAX_UPLOAD_MB } from "../../../utils/compressImage";
 
 interface GoalAddProps {
     isModalOpen: boolean;
@@ -64,13 +65,30 @@ const GoalAdd = ({ isModalOpen, setIsModalOpen, loadGoal }: GoalAddProps) => {
         }
 
         setSaving(true);
+        // shrink the card image in the browser first; the server stores the small copy
+        let image: File | null = null;
+        if (background) {
+            try {
+                image = await compressImage(background);
+            } catch {
+                setSaving(false);
+                notification.error({ message: t('appearance.invalidImage') });
+                return;
+            }
+            if (image.size > MAX_UPLOAD_MB * 1024 * 1024) {
+                setSaving(false);
+                notification.error({ message: t('appearance.imageTooLarge', { size: MAX_UPLOAD_MB }) });
+                return;
+            }
+        }
+
         const res = await createGoalAPI(
             title.trim(),
             description.trim(),
             startDate.format('YYYY-MM-DD'),
             endDate.format('YYYY-MM-DD'),
             isPublic,
-            background,
+            image,
         );
         setSaving(false);
 
@@ -170,7 +188,7 @@ const GoalAdd = ({ isModalOpen, setIsModalOpen, loadGoal }: GoalAddProps) => {
                     <span>{t('goal.cardImageOptional')}</span>
                     <Upload
                         listType="picture-card"
-                        accept="image/png,image/jpeg,image/webp"
+                        accept={ACCEPTED_IMAGE_TYPES.join(',')}
                         fileList={fileList}
                         beforeUpload={() => false}
                         onPreview={handlePreview}
