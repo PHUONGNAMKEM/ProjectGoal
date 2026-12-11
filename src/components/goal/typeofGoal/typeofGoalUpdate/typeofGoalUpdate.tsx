@@ -1,5 +1,5 @@
 import { Button, Checkbox, CheckboxProps, ColorPicker, Divider, Flex, Input, Modal, notification, Popconfirm } from "antd";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DeleteOutlined } from "@ant-design/icons";
 import { Pencil, Trash2, X } from "lucide-react";
 import { GoalType } from "../../../../types/Goal/GoalType";
@@ -26,6 +26,17 @@ const TypeofGoalUpdate = ({ isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpd
     const [theme, setTheme] = useState("#1677ff");
     const [idTypeGoal, setIdTypeGoal] = useState<number>(0);
     const [isModalUpdateOpen, setIsModalUpdateOpen] = useState(false);
+    // Checked state shown right after a click, until the reloaded goal arrives
+    const [pendingChecked, setPendingChecked] = useState<Record<number, boolean>>({});
+    // Labels whose request is still running: their checkbox is locked (no double request)
+    const [busyIds, setBusyIds] = useState<number[]>([]);
+
+    useEffect(() => {
+        setPendingChecked({});
+    }, [typeofGoalData]);
+
+    const isChecked = (id: number) =>
+        pendingChecked[id] ?? typeofGoalData.some(gt => gt.idTypeGoal === id);
 
     const reload = () => {
         loadGoal();
@@ -74,11 +85,26 @@ const TypeofGoalUpdate = ({ isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpd
 
     const handleSelectTypeofGoal: CheckboxProps['onChange'] = async (e) => {
         const id = Number(e.target.value);
-        const res = e.target.checked
+        const checked = e.target.checked;
+        if (busyIds.includes(id)) return;
+
+        setBusyIds(ids => [...ids, id]);
+        setPendingChecked(prev => ({ ...prev, [id]: checked }));
+        const res = checked
             ? await addTypeofGoalToGoalTypeAPI(id, goal.idGoal)
             : await deleteTypeofGoalAPI(id, goal.idGoal);
-        if (res.data) reload();
-        else notification.error({ message: t('common.error'), description: res.message });
+        setBusyIds(ids => ids.filter(busyId => busyId !== id));
+
+        if (res.data) {
+            reload();
+        } else {
+            setPendingChecked(prev => {
+                const next = { ...prev };
+                delete next[id];
+                return next;
+            });
+            notification.error({ message: t('common.error'), description: res.message });
+        }
     };
 
     return (
@@ -103,7 +129,8 @@ const TypeofGoalUpdate = ({ isModalTypeofGoalUpdateOpen, setIsModalTypeofGoalUpd
                         <Flex justify="space-between" align="center" gap={12} className="mb-1.5" key={type.idTypeGoal}>
                             <Checkbox
                                 value={type.idTypeGoal}
-                                checked={typeofGoalData.some(gt => gt.idTypeGoal === type.idTypeGoal)}
+                                checked={isChecked(type.idTypeGoal)}
+                                disabled={busyIds.includes(type.idTypeGoal)}
                                 onChange={handleSelectTypeofGoal}
                             />
                             <div
