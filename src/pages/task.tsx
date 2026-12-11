@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, notification, Progress, Result, Skeleton, Tooltip } from "antd";
 import { useNavigate, useParams } from "react-router-dom";
 import dayjs from "dayjs";
 import {
-    closestCorners, DndContext, DragOverEvent, KeyboardSensor, PointerSensor, useSensor, useSensors
+    closestCenter, closestCorners, CollisionDetection, DndContext, DragEndEvent, DragOverEvent, DragOverlay,
+    DragStartEvent, KeyboardSensor, PointerSensor, useSensor, useSensors
 } from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
+import { arrayMove, horizontalListSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { ArrowLeft, CalendarDays, Palette, Pencil } from "lucide-react";
 import {
     getAllColumnAPI, getAllTypeofGoal, getGoalByIdAPI, getTaskByIdGoal, reorderColumnsAPI, updateTaskColumn, updateTaskOrders
@@ -14,7 +16,8 @@ import { TaskType } from "../types/TaskType";
 import { ColumnTableType } from "../types/ColumnType";
 import { GoalType } from "../types/Goal/GoalType";
 import { TypeofGoal } from "../types/Goal/TypeofGoal";
-import TableColumn from "../components/table_column/table.column";
+import TableColumn, { columnDragId, ColumnDragPreview } from "../components/table_column/table.column";
+import { TaskCardPreview } from "../components/task/task.component";
 import AddColumnTitle from "../components/add/addList";
 import TaskUpdate from "../components/task/taskUpdate/taskUpdate";
 import GoalStatusTag from "../components/goal/GoalStatusTag";
@@ -78,12 +81,40 @@ const TaskPage = () => {
         useSensor(KeyboardSensor),
     );
 
+    const isColumnDrag = (data: { current?: Record<string, unknown> }) => data.current?.type === 'column';
+
+    // A dragged list only looks at other lists; a dragged task looks at tasks and lists
+    const collisionDetection: CollisionDetection = (args) => {
+        if (isColumnDrag(args.active.data)) {
+            return closestCenter({
+                ...args,
+                droppableContainers: args.droppableContainers.filter(container => isColumnDrag(container.data)),
+            });
+        }
+        return closestCorners(args);
+    };
+
+    // What is being dragged: its copy floats above the page (DragOverlay), so it is never clipped
+    // by the board and never makes the board scroll; the original stays in place as a placeholder.
+    const [activeDrag, setActiveDrag] = useState<{ type: 'column' | 'task'; id: string | number } | null>(null);
+
+    const handleDragStart = ({ active }: DragStartEvent) => {
+        setActiveDrag({ type: isColumnDrag(active.data) ? 'column' : 'task', id: active.id });
+    };
+
+    const draggedColumn = activeDrag?.type === 'column'
+        ? columnData.find(column => columnDragId(column.idColumn) === activeDrag.id)
+        : undefined;
+    const draggedTask = activeDrag?.type === 'task'
+        ? taskData.find(task => task.idTask === activeDrag.id)
+        : undefined;
+
     // Remember the dragged task and its target list while dragging
     const dragInfoRef = useRef<{ task?: TaskType; targetColumnId?: number } | null>(null);
 
     const handleDragOver = (event: DragOverEvent) => {
         const { active, over } = event;
-        if (!over) return;
+        if (!over || isColumnDrag(active.data)) return;
 
         setTaskData((tasks) => {
             const activeIndex = tasks.findIndex((task) => task.idTask === active.id);
@@ -111,7 +142,16 @@ const TaskPage = () => {
         });
     };
 
-    const handleDragEnd = async () => {
+    const handleDragEnd = async (event: DragEndEvent) => {
+        setActiveDrag(null);
+        const { active, over } = event;
+        if (isColumnDrag(active.data)) {
+            const from = columnData.findIndex(c => columnDragId(c.idColumn) === active.id);
+            const to = columnData.findIndex(c => columnDragId(c.idColumn) === over?.id);
+            if (from !== -1 && to !== -1 && from !== to) saveColumnOrder(arrayMove(columnData, from, to));
+            return;
+        }
+
         const { task, targetColumnId } = dragInfoRef.current || {};
         dragInfoRef.current = null;
         if (!task || targetColumnId === undefined || !goal) return;
@@ -125,20 +165,23 @@ const TaskPage = () => {
         await updateTaskOrders(goal.idGoal, tasksInTargetColumn);
     };
 
-    // Move a list one step left (-1) or right (+1)
-    const moveColumn = async (idColumn: number, direction: -1 | 1) => {
+    // Show the new order of the lists right away, then save it (reload the real order if saving fails)
+    const saveColumnOrder = async (reordered: ColumnTableType[]) => {
         if (!goal) return;
-        const index = columnData.findIndex(c => c.idColumn === idColumn);
-        const target = index + direction;
-        if (index === -1 || target < 0 || target >= columnData.length) return;
-
-        const reordered = arrayMove(columnData, index, target);
         setColumnData(reordered);
         const res = await reorderColumnsAPI(goal.idGoal, reordered.map(c => c.idColumn));
         if (!res.data) {
             notification.error({ message: t('common.error'), description: res.message });
             loadColumn();
         }
+    };
+
+    // Move a list one step left (-1) or right (+1), from its ⋯ menu
+    const moveColumn = (idColumn: number, direction: -1 | 1) => {
+        const index = columnData.findIndex(c => c.idColumn === idColumn);
+        const target = index + direction;
+        if (index === -1 || target < 0 || target >= columnData.length) return;
+        saveColumnOrder(arrayMove(columnData, index, target));
     };
 
     const [isModalUpdateTaskOpen, setIsModalUpdateTaskOpen] = useState(false);
@@ -205,26 +248,50 @@ const TaskPage = () => {
             <div className={`board-canvas ${look.hasCustomBackground ? 'board-canvas--custom' : ''}`} style={look.style}>
                 <DndContext
                     sensors={sensors}
-                    collisionDetection={closestCorners}
+                    collisionDetection={collisionDetection}
+                    // a list moves sideways only: never scroll the page up or down while dragging one
+                    autoScroll={activeDrag?.type === 'column' ? { threshold: { x: 0.15, y: 0 } } : true}
+                    onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
+                    onDragCancel={() => { setActiveDrag(null); dragInfoRef.current = null; loadTask(); }}
                     onDragOver={handleDragOver}
                 >
                     <div className="board-columns">
-                        {columnData.map((column, index) => (
-                            <TableColumn
-                                key={column.idColumn}
-                                column={column}
-                                tasks={taskData.filter(task => task.idColumn === column.idColumn)}
-                                loadTask={refreshAfterTaskChange}
-                                loadColumn={loadColumn}
-                                handleClickTask={handleClickTask}
-                                canMoveLeft={index > 0}
-                                canMoveRight={index < columnData.length - 1}
-                                onMove={(direction) => moveColumn(column.idColumn, direction)}
-                            />
-                        ))}
+                        <SortableContext
+                            id="board-columns"
+                            items={columnData.map(column => columnDragId(column.idColumn))}
+                            strategy={horizontalListSortingStrategy}
+                        >
+                            {columnData.map((column, index) => (
+                                <TableColumn
+                                    key={column.idColumn}
+                                    column={column}
+                                    tasks={taskData.filter(task => task.idColumn === column.idColumn)}
+                                    loadTask={refreshAfterTaskChange}
+                                    loadColumn={loadColumn}
+                                    handleClickTask={handleClickTask}
+                                    canMoveLeft={index > 0}
+                                    canMoveRight={index < columnData.length - 1}
+                                    onMove={(direction) => moveColumn(column.idColumn, direction)}
+                                />
+                            ))}
+                        </SortableContext>
                         <AddColumnTitle loadColumn={loadColumn} isFirst={columnData.length === 0} />
                     </div>
+                    {createPortal(
+                        <DragOverlay>
+                            {draggedColumn && (
+                                <ColumnDragPreview
+                                    column={draggedColumn}
+                                    tasks={taskData.filter(task => task.idColumn === draggedColumn.idColumn)}
+                                />
+                            )}
+                            {draggedTask && (
+                                <div className="task-card--overlay"><TaskCardPreview taskData={draggedTask} /></div>
+                            )}
+                        </DragOverlay>,
+                        document.body,
+                    )}
                 </DndContext>
             </div>
 

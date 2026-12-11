@@ -1,11 +1,11 @@
 import { Dropdown, MenuProps, message, Modal, notification } from "antd";
-import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { TaskType } from "../../types/TaskType";
 import { ColumnTableType } from "../../types/ColumnType";
-import Task from "../task/task.component";
+import Task, { TaskCardPreview } from "../task/task.component";
 import { deleteColumnAPI } from "../../services/api.me.service";
 import AddNewTask from "../add/addTask";
 import TableColumnUpdate from "./tableColumnUpdate/tableColumnUpdate";
@@ -22,10 +22,17 @@ interface TableColumnProps {
     onMove: (direction: -1 | 1) => void;
 }
 
-// One list of the board: its tasks, a menu (edit, move, delete) and the "add task" form
+// Drag id of a list. Tasks dropped on an empty part of the list also land on this id.
+export const columnDragId = (idColumn: number) => `column-${idColumn}`;
+
+// One list of the board: its tasks, a menu (edit, move, delete) and the "add task" form.
+// Drag the whole header row (not the ⋯ button) to move the list.
 const TableColumn = ({ column, tasks, loadTask, loadColumn, handleClickTask, canMoveLeft, canMoveRight, onMove }: TableColumnProps) => {
     const { t } = useI18n();
-    const { setNodeRef } = useDroppable({ id: `column-${column.idColumn}` });
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id: columnDragId(column.idColumn),
+        data: { type: 'column' },
+    });
     const [isUpdateOpen, setIsUpdateOpen] = useState(false);
 
     const confirmDelete = () => {
@@ -67,17 +74,30 @@ const TableColumn = ({ column, tasks, loadTask, loadColumn, handleClickTask, can
     };
 
     return (
-        <div className="board-column" ref={setNodeRef}>
-            <div className="board-column__header">
+        <div
+            ref={setNodeRef}
+            className={`board-column ${isDragging ? 'board-column--dragging' : ''}`}
+            style={{ transform: CSS.Translate.toString(transform), transition }}
+        >
+            <div
+                ref={setActivatorNodeRef}
+                className="board-column__header"
+                {...attributes}
+                {...listeners}
+                aria-label={t('list.dragHint', { title: column.title })}
+            >
                 <h3 className="board-column__title">
                     {column.title}
                     <span className="board-column__count">{tasks.length}</span>
                 </h3>
-                <Dropdown menu={{ items, onClick: onMenuClick }} trigger={['click']} placement="bottomRight">
-                    <button type="button" className="icon-btn" aria-label={t('common.more')}>
-                        <Ellipsis size={18} />
-                    </button>
-                </Dropdown>
+                {/* stop the press here so the menu button never starts a drag */}
+                <span onPointerDown={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                    <Dropdown menu={{ items, onClick: onMenuClick }} trigger={['click']} placement="bottomRight">
+                        <button type="button" className="icon-btn" aria-label={t('common.more')}>
+                            <Ellipsis size={18} />
+                        </button>
+                    </Dropdown>
+                </span>
             </div>
 
             <div className="board-column__tasks">
@@ -104,5 +124,21 @@ const TableColumn = ({ column, tasks, loadTask, loadColumn, handleClickTask, can
         </div>
     )
 }
+
+// Static copy of a list that follows the pointer while dragging it
+export const ColumnDragPreview = ({ column, tasks }: { column: ColumnTableType; tasks: TaskType[] }) => (
+    <div className="board-column board-column--overlay">
+        <div className="board-column__header">
+            <h3 className="board-column__title">
+                {column.title}
+                <span className="board-column__count">{tasks.length}</span>
+            </h3>
+            <span className="icon-btn"><Ellipsis size={18} /></span>
+        </div>
+        <div className="board-column__tasks">
+            {tasks.map(task => <TaskCardPreview key={task.idTask} taskData={task} />)}
+        </div>
+    </div>
+);
 
 export default TableColumn;

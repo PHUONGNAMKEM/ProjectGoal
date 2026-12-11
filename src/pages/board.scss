@@ -65,6 +65,7 @@
   align-items: flex-start;
   gap: 14px;
   overflow-x: auto;
+  overflow-y: hidden; // the board scrolls sideways only
   padding-bottom: 8px;
 }
 
@@ -81,12 +82,48 @@
   border: 1px solid var(--border-default);
   color: var(--text-color);
 
+  // the whole header row is the drag handle of the list
   &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     padding: 2px 4px;
+    border-radius: 8px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .icon-btn {
+      cursor: pointer;
+    }
+  }
+
+  // the slot the dragged list will drop into
+  &--dragging {
+    opacity: 0.35;
+    border-style: dashed;
+    border-color: var(--border-strong);
+  }
+
+  // the copy under the pointer (rendered in <body>, above everything)
+  &--overlay {
+    transform: rotate(2.5deg);
+    box-shadow: var(--shadow-hover);
+    cursor: grabbing;
+
+    .board-column__header {
+      cursor: grabbing;
+    }
   }
 
   &__title {
@@ -196,9 +233,10 @@
     }
   }
 
+  // the slot the dragged task will drop into
   &--dragging {
-    box-shadow: var(--shadow-hover);
-    opacity: 0.9;
+    opacity: 0.35;
+    border-style: dashed;
   }
 
   .ant-checkbox-wrapper {
@@ -297,5 +335,19 @@
     border-radius: 10px;
     background: var(--surface-3);
     border: 1px solid var(--border-default);
+  }
+}
+
+// the copy of a task under the pointer
+.task-card--overlay {
+  transform: rotate(2.5deg);
+  cursor: grabbing;
+
+  .task-card {
+    box-shadow: var(--shadow-hover);
+  }
+
+  .task-card__body {
+    cursor: grabbing;
   }
 }
