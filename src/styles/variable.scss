@@ -1,95 +1,82 @@
+// Design tokens for light and dark mode.
+// Components use var(--name) so they follow the theme automatically.
+
 $light-theme: (
+    // layout
+    bg-app: #f4f6fa,
+    background-header: #ffffff,
     background-sider: #ffffff,
+    background-content: #f4f6fa,
     button-toggle-sider: #ffffff,
-    header-custom: #ffffff,
-    text-color: #1a1a1a,
-    border-default: #ccc,
+
+    // surfaces: cards / panels, board lists, task items
+    surface: #ffffff,
+    surface-2: #eef1f6,
+    surface-3: #ffffff,
+    surface-hover: #f5f7fb,
+    surface-overlay: rgba(255, 255, 255, 0.86),
+    add-surface: #e6f0ff,
+
+    // text
+    text-color: #1f2937,
+    text-secondary: #4b5563,
+    text-muted: #8a94a6,
+
+    // borders and shadows
+    border-default: #e3e8ef,
+    border-strong: #cfd6e0,
+    shadow-card: (0 1px 2px rgba(16, 24, 40, 0.06), 0 4px 12px rgba(16, 24, 40, 0.06)),
+    shadow-hover: (0 6px 20px rgba(16, 24, 40, 0.12)),
+
+    // accents
+    accent: #1677ff,
+    accent-soft: #e6f4ff,
+    tag-mix-base: #ffffff,
+
+    // theme toggle button
     icon-theme-dark-mode: #1a1a1a,
-    background-icon-theme-dark-mode: #EEF1F3,
-
-    // background-body-tertiary : #f8f9fa,
-
-    // scroll-track-background: "#fff",
-    // scroll-thumb-background: "#ccc",
-    // scroll-thumb-hover: "#9e9e9e",
-
-    // brand-name-100: black,
-    // brand-name-200: black,
-    // brand-social:#4762f8,
-
-    // border-hero-right: #eee,
-    // background-hero-right: "linear-gradient(to right, #fff, #eee)",
-    // border-top-hero-right: "linear-gradient(to right, transparent, #fff, #fff, transparent)",
-
-    // text-red-500: #f96f73,
-    // text-yellow-500: #fa9348,
-    // text-green-500: #b6f9d2,
-    // text-green-700: #56b10e,
-    // text-pink-100: #ec4899,
-    // text-pink-200: #bd21b8,
-    // text-blue-100: #1dd2ec,
-    // text-white: #000,
-
-    // line-blue-500: #1a1443,
-    // resize-button: "linear-gradient(to right, #ec4899, #8b5cf6)",
-    // glow-card-background: #f5f6f7,
-    // skill-card-background: #f5f6f7,
-    // border-top-skill-card: "linear-gradient(to right, transparent, #fff, #fff, transparent)",
-
-
+    background-icon-theme-dark-mode: #eef1f3,
 );
 
 $dark-theme: (
-    background-header: #001529,
-    background-sider: #001529,
-    button-toggle-sider: #001529,
-    background-header-layout: #001529,
-    header-custom: #001529,
-    background-content: #001529,
-    text-color: #ffffff,
-    border-default: #ffffff,
+    bg-app: #0b1220,
+    background-header: #0f172a,
+    background-sider: #0f172a,
+    background-content: #0b1220,
+    button-toggle-sider: #0f172a,
+
+    surface: #131d2e,
+    surface-2: #172235,
+    surface-3: #1e2a3f,
+    surface-hover: #1b2740,
+    surface-overlay: rgba(19, 29, 46, 0.88),
+    add-surface: #16233a,
+
+    text-color: #e6edf6,
+    text-secondary: #a8b3c7,
+    text-muted: #7c8799,
+
+    border-default: #26334a,
+    border-strong: #33425c,
+    shadow-card: (0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3)),
+    shadow-hover: (0 6px 20px rgba(0, 0, 0, 0.45)),
+
+    accent: #4096ff,
+    accent-soft: #112a4d,
+    tag-mix-base: #131d2e,
+
     icon-theme-dark-mode: #ffffff,
-    background-icon-theme-dark-mode: #262A2E,
-
-
-    // background-body-tertiary : transparent,
-    // scroll-track-background: "#0d1224",
-    // scroll-thumb-background: "#606060",
-    // scroll-thumb-hover: "#d6d6d6",
-    // brand-name-100: #16f2b3,
-    // brand-name-200: #ec4899,
-    // brand-social: #ec4899,
-
-    // border-hero-right: #1b2c68a0,
-    // background-hero-right: "linear-gradient(to right, #0d1224, #0a0d37)",
-    // border-top-hero-right: "linear-gradient(to right, transparent, #ec4899, #8b5cf6, transparent)",
-
-    // text-red-500: #f96f73,
-    // text-yellow-500: #fa9348,
-    // text-green-500: #b6f9d2,
-    // text-green-700: #56b10e,
-    // text-pink-100: #ec4899,
-    // text-pink-200: #bd21b8,
-    // text-blue-100: #1dd2ec,
-    // text-white: #fff,
-
-    // line-blue-500: #1a1443,
-    // resize-button: "linear-gradient(to right, #ec4899, #8b5cf6)",
-
-    // glow-card-background: #101123,
-    // skill-card-background: #11152c,
-    // border-top-skill-card: "linear-gradient(to right, transparent,#8b5cf6, #8b5cf6, transparent)",
-
+    background-icon-theme-dark-mode: #1e2a3f,
 );
 
 :root {
-    @each $name, $color in $light-theme {
-        --#{$name}: #{$color};
+    @each $name, $value in $light-theme {
+        --#{$name}: #{$value};
     }
 }
 
 [data-theme="dark"] {
-    @each $name, $color in $dark-theme {
-        --#{$name}: #{$color};
+    @each $name, $value in $dark-theme {
+        --#{$name}: #{$value};
     }
 }

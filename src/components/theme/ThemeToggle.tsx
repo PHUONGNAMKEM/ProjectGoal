@@ -1,26 +1,25 @@
-import { Button } from 'antd';
+import { Button, Tooltip } from 'antd';
+import { MoonStar, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
-import ButtonSwitchTheme from './ButtonToggleTheme';
-import { Moon, MoonStar, Sun } from 'lucide-react';
+import { useI18n } from '../../i18n/LanguageContext';
 
 const ThemeToggle = () => {
     const { theme, toggleTheme } = useTheme();
+    const { t } = useI18n();
+    const isLight = theme === "light";
 
     return (
-        <>
+        <Tooltip title={isLight ? t('theme.switchToDark') : t('theme.switchToLight')}>
             <Button
                 onClick={toggleTheme}
-                icon={
-                    theme === "light"
-                        ? <MoonStar size={18} color="var(--icon-theme-dark-mode)" />
-                        : <Sun size={18} color="var(--icon-theme-dark-mode)" />
-                }
-                className="px-4 py-2 rounded cursor-pointer !bg-[var(--background-icon-theme-dark-mode)] dark:bg-neutral-700 dark:text-white
-                !text-[var(--text-color)] hover:!text-[var(--text-color)]"
+                icon={isLight
+                    ? <MoonStar size={16} color="var(--icon-theme-dark-mode)" />
+                    : <Sun size={16} color="var(--icon-theme-dark-mode)" />}
+                className="!bg-[var(--background-icon-theme-dark-mode)] !text-[var(--text-color)] !border-[var(--border-default)]"
             >
-                {theme === "light" ? "Dark" : "Light"}
+                {isLight ? t('theme.dark') : t('theme.light')}
             </Button>
-        </>
+        </Tooltip>
     );
 };
 
