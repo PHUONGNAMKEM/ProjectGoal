@@ -1,7 +1,77 @@
-// .ant-menu-title-content {
-//     color: var(--text-color);
-// }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--background-header);
+  border-bottom: 1px solid var(--border-default);
 
-// .ant-menu-overflow-item.ant-menu-item {
-//     color: var(--text-color);
-// }
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-color) !important;
+  }
+
+  &__logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(135deg, #1677ff, #722ed1);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--border-default);
+    background: transparent;
+    color: var(--text-color);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  &__username {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  &__link {
+    color: var(--text-color) !important;
+    padding: 4px 8px;
+    border-radius: 8px;
+
+    &:hover {
+      background: var(--surface-hover);
+    }
+  }
+
+  @media (max-width: 640px) {
+    &__username {
+      display: none;
+    }
+  }
+}

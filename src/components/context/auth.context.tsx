@@ -1,39 +1,19 @@
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useState } from 'react';
 import { AuthContextType } from '../../types/AuthContextType';
-import { Rank, Role, User } from '../../types/UserType';
-
+import { User } from '../../types/UserType';
 
 export const AuthContext = createContext<AuthContextType>({
-    // user: {
-    //     email: "",
-    //     username: "",
-    //     role: Role.USER,
-    //     idUser: -1,
-    //     point: 0,
-    //     rank: Rank.BRONZE
-    // },
     user: null,
     setUser: () => { },
-    isAppLoading: false,
+    isAppLoading: true,
     setIsAppLoading: () => { }
 });
 
-
-
 export const AuthWrapper = (props: { children: React.ReactNode }) => {
-    const [user, setUser] = useState<User | null>(
-        // {
-        //     email: "",
-        //     username: "",
-        //     role: Role.USER,
-        //     idUser: 1,
-        //     point: 0,
-        //     rank: Rank.BRONZE
-        // }
-        null
-    );
+    const [user, setUser] = useState<User | null>(null);
 
-    const [isAppLoading, setIsAppLoading] = useState(false);
+    // true until App has checked the saved token, so private pages do not redirect too early
+    const [isAppLoading, setIsAppLoading] = useState(true);
 
     return (
         <AuthContext.Provider value={{ user, setUser, isAppLoading, setIsAppLoading }}>

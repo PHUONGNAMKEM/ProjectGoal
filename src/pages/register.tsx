@@ -1,126 +1,74 @@
-import { Button, Input, notification, Row, Col, Form, Divider } from "antd";
+import { Button, Form, Input, notification } from "antd";
 import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { IRegisterFormValues } from "../interface/IRegisterFormValues";
 import { registerUserAPI } from "../services/api.me.service";
+import AuthLayout from "../components/layout/AuthLayout";
+import { useI18n } from "../i18n/LanguageContext";
+
+// at least 6 characters with lowercase, uppercase, a digit and a special character
+const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{6,}$/;
 
 const RegisterPage = () => {
-
-    const [form] = Form.useForm();
+    const { t } = useI18n();
+    const [form] = Form.useForm<IRegisterFormValues>();
     const navigate = useNavigate();
+    const [isLoading, setIsLoading] = useState(false);
+
     const onFinish = async (values: IRegisterFormValues) => {
-        const res = await registerUserAPI(
-            values.username,
-            values.email,
-            values.password,
-        )
-        console.log(">>> check res", res);
+        setIsLoading(true);
+        const res = await registerUserAPI(values.username.trim(), values.email.trim(), values.password);
+        setIsLoading(false);
 
         if (res.data) {
-            notification.success(
-                {
-                    message: "Register New Account",
-                    description: "Register a user successfully",
-                    duration: 3,
-                    showProgress: true,
-                }
-            )
-            navigate("/login")
+            notification.success({ message: t('auth.registerSuccess'), description: t('auth.registerSuccessHint') });
+            navigate("/login");
+        } else {
+            // the interceptor returns the error body: read res.message, not res.data.message
+            notification.error({ message: t('auth.registerFailed'), description: res.message });
         }
-        else {
-            notification.error(
-                {
-                    message: "Register a user failed",
-                    description: JSON.stringify(res.data.message),
-                    duration: 3,
-                    showProgress: true,
-                }
-            )
-        }
-    }
+    };
 
     return (
-        <Form
-            form={form}
-            layout="vertical"
-            onFinish={onFinish}
-            style={{ margin: "10px" }}
+        <AuthLayout
+            title={t('auth.registerTitle')}
+            subtitle={t('auth.registerSubtitle')}
+            footer={<>{t('auth.haveAccount')} <Link to="/login">{t('auth.login')}</Link></>}
         >
-            <Row justify={"center"}>
-                <Col xs={24} sm={12} md={12} lg={8}>
-                    <h2 style={{ margin: "20px 0", textAlign: "center" }}>Register Now</h2>
-                </Col>
-            </Row>
-            <Row justify={"center"}>
-                <Col xs={24} sm={12} md={12} lg={8}>
-                    <Form.Item
-                        label="FullName"
-                        name="username"
-                        rules={[{ required: true, message: 'Please input your full name!' }]}
-                    >
-                        <Input />
-                    </Form.Item>
-                </Col>
-            </Row>
-
-            <Row justify={"center"}>
-                <Col xs={24} sm={12} md={12} lg={8} >
-                    <Form.Item
-                        label="Email"
-                        name="email"
-                        rules={[
-                            {
-                                required: true,
-                                message: 'Please input your email!'
-                            },
-                            {
-                                type: 'email',
-                                message: 'Please enter a valid email address!'
-                            }
-                        ]}
-                    >
-                        <Input />
-                    </Form.Item>
-                </Col>
-            </Row>
-
-            <Row justify={"center"}>
-                <Col xs={24} sm={12} md={12} lg={8} >
-                    <Form.Item
-                        label="Password"
-                        name="password"
-                        rules={[
-                            {
-                                required: true,
-                                message: 'Please input your password!'
-                            },
-                            {
-                                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{6,}$/,
-                                message:
-                                    'Password must be at least 6 characters long and include uppercase, lowercase, number, and special character.',
-                            },
-                        ]}
-                    >
-                        <Input.Password />
-                    </Form.Item>
-                </Col>
-            </Row>
-
-            <Row justify={"center"} >
-                <Col xs={24} sm={12} md={12} lg={8} >
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
-                        <Button type="primary" onClick={() => form.submit()}>Register</Button>
-                    </div>
-                    <Divider />
-                </Col>
-            </Row>
-
-            <Row justify={"center"} style={{ margin: "20px 0" }}>
-                <Col xs={24} sm={12} md={12} lg={8}>
-                    <span>Already have an account? <Link to="/login">Sign in here</Link></span>
-                </Col>
-            </Row>
-        </Form>
+            <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false}>
+                <Form.Item
+                    label={t('auth.username')}
+                    name="username"
+                    rules={[{ required: true, whitespace: true, message: t('auth.usernameRequired') }]}
+                >
+                    <Input autoComplete="username" maxLength={200} autoFocus />
+                </Form.Item>
+                <Form.Item
+                    label={t('auth.email')}
+                    name="email"
+                    rules={[
+                        { required: true, message: t('auth.emailRequired') },
+                        { type: 'email', message: t('auth.emailInvalid') },
+                    ]}
+                >
+                    <Input autoComplete="email" maxLength={200} />
+                </Form.Item>
+                <Form.Item
+                    label={t('auth.password')}
+                    name="password"
+                    rules={[
+                        { required: true, message: t('auth.passwordRequired') },
+                        { pattern: STRONG_PASSWORD, message: t('auth.passwordStrength') },
+                    ]}
+                >
+                    <Input.Password autoComplete="new-password" />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" block loading={isLoading}>
+                    {t('auth.register')}
+                </Button>
+            </Form>
+        </AuthLayout>
     );
-}
+};
 
 export default RegisterPage;

@@ -1,127 +1,75 @@
-import { ArrowRightOutlined } from "@ant-design/icons";
-import { Button, Col, Divider, Form, Input, message, notification, Row } from "antd";
-import { FormProps, Link, useNavigate } from "react-router-dom";
-import { loginAPI } from "../services/api.me.service";
+import { Alert, Button, Form, Input, message, notification } from "antd";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useContext, useState } from "react";
+import { loginAPI } from "../services/api.me.service";
 import { AuthContext } from "../components/context/auth.context";
-import { IRegisterFormValues } from "../interface/IRegisterFormValues";
+import AuthLayout from "../components/layout/AuthLayout";
+import { useI18n } from "../i18n/LanguageContext";
+
+interface LoginFormValues {
+    username: string;
+    password: string;
+}
 
 const LoginPage = () => {
-
-    const [form] = Form.useForm();
+    const { t } = useI18n();
+    const [form] = Form.useForm<LoginFormValues>();
     const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
     const [isLoading, setIsLoading] = useState(false);
     const { setUser } = useContext(AuthContext);
 
-    const onFinish = async (values: IRegisterFormValues) => {
-        setIsLoading(true)
-        const res = await loginAPI(values.username, values.password)
-        console.log(">>> check res: ", res);
+    // set by the axios interceptor when the server answers 401
+    const sessionExpired = searchParams.get('expired') === '1';
+    // set by PrivateRoute: the page the user tried to open
+    const from = (location.state as { from?: string } | null)?.from;
 
-        console.log(">>> check username", values.username);
-        console.log(">>> check password", values.password);
+    const onFinish = async (values: LoginFormValues) => {
+        setIsLoading(true);
+        const res = await loginAPI(values.username.trim(), values.password);
+        setIsLoading(false);
 
-        if (res.data) {
-            message.success("Login successfully")
-            setIsLoading(false)
-            localStorage.setItem("access_token", res.data.access_token)
-            setUser(res.data.user)
-            navigate("/goal")
+        if (res.data?.access_token) {
+            localStorage.setItem("access_token", res.data.access_token);
+            setUser(res.data.user);
+            message.success(t('auth.loginSuccess'));
+            navigate(from && from !== '/login' ? from : '/goal', { replace: true });
+        } else {
+            notification.error({ message: t('auth.loginFailed'), description: res.message });
         }
-        else {
-            notification.error({
-                message: "Error Login",
-                // description: JSON.stringify(res.message)
-            })
-        }
-        setIsLoading(false)
-    }
+    };
 
     return (
-        <>
-            <Row justify={"center"} align="middle" style={{ minHeight: "100vh" }} >
-                <Col xs={24} sm={24} md={16} lg={8} style={{ padding: "0 10px" }}>
-                    <fieldset style={{
-                        border: "1px solid #d9d9d9",
-                        borderRadius: 8,
-                        padding: 16,
-                        margin: 5
-                    }}>
-                        <legend style={{ padding: "0 8px" }}>Đăng Nhập</legend>
-
-                        <Form
-                            form={form}
-                            layout="vertical"
-                            onFinish={onFinish}
-                            style={{ margin: "10px" }}
-                        >
-
-                            <h2 style={{ margin: "10px 0", textAlign: "center" }}>Login Now</h2>
-                            {/* <Form.Item
-                                label="Email"
-                                name="email"
-                                rules={[
-                                    {
-                                        required: true,
-                                        message: 'Please input your email!'
-                                    },
-                                    {
-                                        type: 'email',
-                                        message: 'Please enter a valid email address!'
-                                    }
-                                ]}
-                            >
-                                <Input />
-                            </Form.Item> */}
-                            <Form.Item
-                                label="FullName"
-                                name="username"
-                                rules={[
-                                    {
-                                        required: true,
-                                        message: 'Please input your full name!'
-                                    },
-                                ]}
-                            >
-                                <Input />
-                            </Form.Item>
-
-                            <Form.Item
-                                label="Password"
-                                name="password"
-                                rules={[
-                                    {
-                                        required: true,
-                                        message: 'Please input your password!'
-                                    },
-                                ]}
-                            >
-                                <Input.Password onKeyDown={(event) => {
-                                    if (event.key === "Enter") {
-                                        form.submit();
-                                    }
-                                }} />
-                            </Form.Item>
-
-                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <Button loading={isLoading} type="primary" onClick={() => form.submit()}>Login</Button>
-                                <Link to="/" style={{ display: "flex", alignItems: "center" }}>Go to homepage
-                                    <ArrowRightOutlined style={{ margin: "0 5px" }} />
-                                </Link>
-                            </div>
-                        </Form>
-                        {/* <hr style={{ borderTop: " 1px solid #eee", margin: "24px 0" }} /> */}
-                        <Divider />
-
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <span>No account yet? </span>
-                            <Link to="/register" style={{ marginLeft: 4 }}>Register here</Link>
-                        </div>
-                    </fieldset>
-                </Col>
-            </Row>
-        </>
+        <AuthLayout
+            title={t('auth.loginTitle')}
+            subtitle={t('auth.loginSubtitle')}
+            footer={<>{t('auth.noAccount')} <Link to="/register">{t('auth.register')}</Link></>}
+        >
+            {sessionExpired && (
+                <Alert className="mb-4" type="warning" showIcon message={t('auth.sessionExpired')} />
+            )}
+            <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false}>
+                <Form.Item
+                    label={t('auth.username')}
+                    name="username"
+                    rules={[{ required: true, whitespace: true, message: t('auth.usernameRequired') }]}
+                >
+                    <Input autoComplete="username" autoFocus />
+                </Form.Item>
+                <Form.Item
+                    label={t('auth.password')}
+                    name="password"
+                    rules={[{ required: true, message: t('auth.passwordRequired') }]}
+                >
+                    <Input.Password autoComplete="current-password" />
+                </Form.Item>
+                <Button type="primary" htmlType="submit" block loading={isLoading}>
+                    {t('auth.login')}
+                </Button>
+            </Form>
+        </AuthLayout>
     );
-}
+};
 
 export default LoginPage;

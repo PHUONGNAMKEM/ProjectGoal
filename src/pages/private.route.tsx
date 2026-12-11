@@ -1,24 +1,18 @@
 import { useContext } from "react"
 import { AuthContext } from "../components/context/auth.context"
-import { Link } from "react-router-dom";
-import { Button, Result } from "antd";
+import { Navigate, useLocation } from "react-router-dom";
 import { IPrivateRouteProps } from "../interface/IPrivateRouteProps";
 
+// Pages for logged-in users only: others go to /login and come back after logging in
 const PrivateRoute = (props: IPrivateRouteProps) => {
     const { user } = useContext(AuthContext);
+    const location = useLocation();
 
     if (user && user.idUser) {
-        return (<>
-            {props.children}
-        </>)
+        return <>{props.children}</>;
     }
-    // return (<Navigate to="/login" replace />);
-    return (<Result
-        status="403"
-        title="Unauthorize!"
-        subTitle={"You'd need to log in to access these sources"}
-        extra={<Button type="primary"><Link to="/">Back to homepage</Link></Button>}
-    />);
+
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
 }
 
 export default PrivateRoute;

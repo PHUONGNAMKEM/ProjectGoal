@@ -1,117 +1,59 @@
 import { Link, useNavigate } from "react-router-dom";
-// import "./header.css"
-import { Menu, MenuProps, message } from "antd";
-import {
-    HomeOutlined,
-    UsergroupDeleteOutlined,
-    BookOutlined,
-    // SettingOutlined,
-    LoginOutlined,
-    AliwangwangOutlined
-} from '@ant-design/icons';
+import { Avatar, Dropdown, MenuProps } from "antd";
+import { LoginOutlined, LogoutOutlined, SettingOutlined, UserAddOutlined } from '@ant-design/icons';
 import { useContext } from "react";
-import { useLocation } from "react-router-dom";
+import { Target } from "lucide-react";
 import { AuthContext } from "../context/auth.context";
-import { logoutAPI } from "../../services/api.me.service";
-import { Rank, Role } from "../../types/UserType";
+import { useLogout } from "../../hooks/useLogout";
+import ThemeToggle from "../theme/ThemeToggle";
+import LanguageSwitch from "../theme/LanguageSwitch";
+import { useI18n } from "../../i18n/LanguageContext";
 import "./layoutStyle/header.scss"
-import { useTheme } from "@components/context/ThemeContext";
 
 const Header = () => {
-    const location = useLocation();
     const navigate = useNavigate();
-    const { user, setUser } = useContext(AuthContext);
-    const { theme } = useTheme();
+    const { user } = useContext(AuthContext);
+    const { t } = useI18n();
+    const handleLogout = useLogout();
 
+    const userMenu: MenuProps['items'] = [
+        { key: 'settings', icon: <SettingOutlined />, label: t('nav.settings') },
+        { type: 'divider' },
+        { key: 'logout', icon: <LogoutOutlined />, label: t('auth.logout'), danger: true },
+    ];
 
-    // Lấy path hiện tại từ URL, ví dụ: "/users"
-    const path = location.pathname;
-
-    // Lay path theo key của item trong items, được quản lý bởi current
-    // const [current, setCurrent] = useState('');
-
-    const onClick: MenuProps['onClick'] = (e) => {
-        console.log('Clicked key:', e.key);
+    const onUserMenuClick: MenuProps['onClick'] = ({ key }) => {
+        if (key === 'settings') navigate('/settings');
+        if (key === 'logout') handleLogout();
     };
 
-    const handleLogout = async () => {
-        const res = await logoutAPI();
-        if (res.data) {
-            // clear data
-            localStorage.removeItem("access_token")
-            setUser(
-                //     {
-                //     idUser: 1,
-                //     username: "",
-                //     email: "",
-                //     role: Role.USER,
-                //     rank: Rank.BRONZE,
-                //     point: 0
-                // }
-                null
-            );
-            message.success("Logout successfully")
-
-            // redirect user to home page
-            navigate("/");
-        }
-    }
-
-    const items = [
-        {
-            label: <Link to={"/"}>Home</Link>,
-            key: '/',
-            icon: <HomeOutlined />,
-        },
-        // {
-        //     label: <Link to={"/users"}>User</Link>,
-        //     key: 'users',
-        //     icon: <UsergroupDeleteOutlined />,
-        // },
-        // {
-        //     label: <Link to={"/books"}>Books</Link>,
-        //     key: 'books',
-        //     icon: <BookOutlined />
-        // },
-
-        ...(!user ? [
-            {
-                label: <Link to={"/login"}>Login</Link>,
-                key: 'login',
-                icon: <LoginOutlined />,
-            },
-            {
-                label: <Link to={"/register"}>Register</Link>,
-                key: 'register',
-                icon: <UsergroupDeleteOutlined />,
-            },] : []),
-
-        ...(user ? [
-            {
-                label: `Welcome ${user.username}`,
-                key: 'settings',
-                icon: <AliwangwangOutlined />,
-                children: [
-                    { label: <span onClick={() => handleLogout()}>Logout</span> },
-                ],
-            },] : []),
-    ];
     return (
+        <header className="app-header">
+            <Link to={user ? "/goal" : "/login"} className="app-header__brand">
+                <span className="app-header__logo"><Target size={18} /></span>
+                Project Goal
+            </Link>
 
-        <div className="bg-[var(--background-header)] border-b border-b-[var(--border-default)]"
-            style={{ display: 'flex', justifyContent: 'flex-end', }}>
-            {/* <ul> */}
-            <Menu
-                style={{ borderBottom: "none" }}
-                onClick={onClick}
-                selectedKeys={[path]} // đổi lại ko dùng current nữa
-                mode="horizontal"
-                items={items}
-                theme={theme}
-            // className="!bg-[var(--background-header)]"
-            />
-            {/* </ul> */}
-        </div>
+            <div className="app-header__actions">
+                <LanguageSwitch />
+                <ThemeToggle />
+                {user ? (
+                    <Dropdown menu={{ items: userMenu, onClick: onUserMenuClick }} trigger={['click']} placement="bottomRight">
+                        <button className="app-header__user" type="button">
+                            <Avatar size={28} style={{ backgroundColor: '#1677ff' }}>
+                                {user.username?.charAt(0).toUpperCase()}
+                            </Avatar>
+                            <span className="app-header__username">{user.username}</span>
+                        </button>
+                    </Dropdown>
+                ) : (
+                    <>
+                        <Link to="/login" className="app-header__link"><LoginOutlined /> {t('auth.login')}</Link>
+                        <Link to="/register" className="app-header__link"><UserAddOutlined /> {t('auth.register')}</Link>
+                    </>
+                )}
+            </div>
+        </header>
     );
 }
 
