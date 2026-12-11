@@ -33,6 +33,15 @@ const AppConfigProvider = ({ children }: { children: ReactNode }) => {
                 siderBg: isDark ? '#0f172a' : '#ffffff',
                 triggerBg: isDark ? '#0f172a' : '#ffffff',
             },
+            // Horizontal pickers: padded track, items spaced apart (gap in global.scss), clear selected item
+            Segmented: {
+                trackPadding: 4,
+                trackBg: isDark ? '#0b1220' : '#eef1f6',
+                itemSelectedBg: isDark ? '#24344f' : '#ffffff',
+                itemSelectedColor: isDark ? '#ffffff' : '#1f2937',
+                itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
+                itemColor: isDark ? '#a8b3c7' : '#4b5563',
+            },
         },
     }), [isDark]);
 

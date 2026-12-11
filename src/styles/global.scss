@@ -13,6 +13,20 @@ body {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+// Horizontal pickers (antd Segmented): keep a small gap between items so they do not stick together
+.ant-segmented {
+    border: 1px solid var(--border-default);
+
+    .ant-segmented-group {
+        gap: 4px;
+    }
+
+    .ant-segmented-item,
+    .ant-segmented-thumb {
+        border-radius: 6px;
+    }
+}
+
 // Scrollbars that fit both themes
 * {
     scrollbar-width: thin;
