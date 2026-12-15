@@ -15,7 +15,7 @@ const AuthLayout = ({ title, subtitle, children, footer }: AuthLayoutProps) => (
     <div className="flex flex-col min-h-screen bg-[var(--bg-app)]">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="flex items-center gap-2.5 text-[17px] font-bold text-[var(--text-color)]">
-                <img src={logo} alt="" className="w-[30px] h-[30px] object-contain" />
+                <img src={logo} alt="" className="brand-logo" />
                 Project Goal
             </span>
             <div className="flex items-center gap-2">

@@ -100,3 +100,16 @@ body {
     border: 1px solid var(--border-default);
     border-radius: 12px;
 }
+
+// The logo is a black line drawing on a transparent background, so its tile stays
+// white in both themes (header, login and register pages)
+.brand-logo {
+    width: 34px;
+    height: 34px;
+    padding: 2px;
+    flex-shrink: 0;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--border-default);
+    border-radius: 8px;
+}

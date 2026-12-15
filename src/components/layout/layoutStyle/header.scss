@@ -19,13 +19,6 @@
     color: var(--text-color) !important;
   }
 
-  &__logo {
-    width: 30px;
-    height: 30px;
-    object-fit: contain;
-    flex-shrink: 0;
-  }
-
   &__actions {
     display: flex;
     align-items: center;

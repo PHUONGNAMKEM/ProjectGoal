@@ -31,7 +31,7 @@ const Header = () => {
     return (
         <header className="app-header">
             <Link to={user ? "/goal" : "/login"} className="app-header__brand">
-                <img src={logo} alt="" className="app-header__logo" />
+                <img src={logo} alt="" className="brand-logo" />
                 Project Goal
             </Link>
 
