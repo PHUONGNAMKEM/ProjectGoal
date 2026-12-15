@@ -1,6 +1,10 @@
 .body-content {
   padding: 12px 24px 28px;
   min-width: 0;
+
+  @media (max-width: 767.98px) {
+    padding: 12px 12px 24px;
+  }
 }
 
 .body-breadcrumb {

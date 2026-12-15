@@ -28,9 +28,10 @@ const percent = (part: number, total: number) => (total === 0 ? 0 : Math.round((
 
 const daysUntil = (date: string) => dayjs(date).startOf('day').diff(dayjs().startOf('day'), 'day');
 
-// Thin horizontal bar; the value is always written next to it, so color is never the only cue
+// Thin horizontal bar; the value is always written next to it, so color is never the only cue.
+// w-full (not flex-1) so it fills a row without stretching in height inside a column.
 const Bar = ({ value, color }: { value: number; color: string }) => (
-    <div className="flex-1 h-2 rounded-full bg-[var(--surface-2)]">
+    <div className="w-full min-w-0 h-2 rounded-full bg-[var(--surface-2)]">
         <div
             className="h-full rounded-full transition-[width] duration-300"
             style={{ width: `${Math.min(100, Math.max(0, value))}%`, backgroundColor: color }}

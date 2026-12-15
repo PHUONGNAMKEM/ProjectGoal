@@ -26,15 +26,29 @@ const SECTIONS: { key: SectionKey; path: string; label: MessageKey; icon: React.
     { key: 'settings', path: '/settings', label: 'nav.settings', icon: <SettingOutlined /> },
 ];
 
+// same width as the "md" breakpoint of antd's Sider
+const SMALL_SCREEN = '(max-width: 767.98px)';
+
 const BodyPage = () => {
     const { isDark } = useTheme();
     const { t } = useI18n();
     const location = useLocation();
     const { Content, Sider } = Layout;
 
-    const [collapsed, setCollapsed] = useState(() => localStorage.getItem('siderCollapsed') === '1');
-    const onCollapse = (value: boolean) => {
-        setCollapsed(value);
+    const [collapsedOnDesktop, setCollapsedOnDesktop] = useState(() => localStorage.getItem('siderCollapsed') === '1');
+    // Phones: the side menu starts as an icon strip and closes again once a page is picked.
+    // This does not touch the choice saved for larger screens.
+    const [isSmall, setIsSmall] = useState(() => window.matchMedia(SMALL_SCREEN).matches);
+    const [openOnSmall, setOpenOnSmall] = useState(false);
+    const collapsed = isSmall ? !openOnSmall : collapsedOnDesktop;
+
+    const onCollapse = (value: boolean, type: 'clickTrigger' | 'responsive') => {
+        if (type === 'responsive') return; // handled by isSmall
+        if (isSmall) {
+            setOpenOnSmall(!value);
+            return;
+        }
+        setCollapsedOnDesktop(value);
         localStorage.setItem('siderCollapsed', value ? '1' : '0');
     };
 
@@ -61,6 +75,9 @@ const BodyPage = () => {
                 collapsed={collapsed}
                 onCollapse={onCollapse}
                 width={220}
+                collapsedWidth={isSmall ? 56 : 80}
+                breakpoint="md"
+                onBreakpoint={setIsSmall}
                 style={{
                     background: "var(--background-sider)",
                     borderRight: "1px solid var(--border-default)"
@@ -76,6 +93,7 @@ const BodyPage = () => {
                     mode="inline"
                     selectedKeys={[section.key]}
                     items={items}
+                    onClick={() => setOpenOnSmall(false)}
                     style={{ background: 'transparent', borderInlineEnd: 'none', paddingTop: 8 }}
                 />
             </Sider>

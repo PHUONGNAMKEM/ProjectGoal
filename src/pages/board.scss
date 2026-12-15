@@ -17,7 +17,7 @@
     flex-direction: column;
     gap: 6px;
     min-width: 0;
-    flex: 1;
+    flex: 1 1 260px; // on phones the buttons wrap below instead of squeezing the title out
   }
 
   &__meta {
