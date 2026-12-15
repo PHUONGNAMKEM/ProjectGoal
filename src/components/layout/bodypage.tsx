@@ -27,7 +27,7 @@ const SECTIONS: { key: SectionKey; path: string; label: MessageKey; icon: React.
 ];
 
 const BodyPage = () => {
-    const { theme } = useTheme();
+    const { isDark } = useTheme();
     const { t } = useI18n();
     const location = useLocation();
     const { Content, Sider } = Layout;
@@ -72,7 +72,7 @@ const BodyPage = () => {
                 }
             >
                 <Menu
-                    theme={theme}
+                    theme={isDark ? 'dark' : 'light'}
                     mode="inline"
                     selectedKeys={[section.key]}
                     items={items}

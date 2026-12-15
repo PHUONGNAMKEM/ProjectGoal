@@ -69,6 +69,39 @@ $dark-theme: (
     background-icon-theme-dark-mode: #1e2a3f,
 );
 
+// Dark blue, with the page frame transparent so the starry sky shows through.
+// Anything that holds content keeps a solid surface.
+$night-theme: (
+    bg-app: transparent,
+    background-header: rgba(0, 14, 30, 0.55),
+    background-sider: transparent,
+    background-content: transparent,
+    button-toggle-sider: transparent,
+
+    surface: #0b2239,
+    surface-2: #102a44,
+    surface-3: #163452,
+    surface-hover: #17375a,
+    surface-overlay: rgba(11, 34, 57, 0.88),
+    add-surface: #0f2e4d,
+
+    text-color: #f1f6fc,
+    text-secondary: #b4c3d6,
+    text-muted: #8fa3bb,
+
+    border-default: #2a4562,
+    border-strong: #3a5878,
+    shadow-card: (0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3)),
+    shadow-hover: (0 6px 20px rgba(0, 0, 0, 0.45)),
+
+    accent: #4096ff,
+    accent-soft: #123a5e,
+    tag-mix-base: #0b2239,
+
+    icon-theme-dark-mode: #ffffff,
+    background-icon-theme-dark-mode: #102a44,
+);
+
 :root {
     @each $name, $value in $light-theme {
         --#{$name}: #{$value};
@@ -77,6 +110,12 @@ $dark-theme: (
 
 [data-theme="dark"] {
     @each $name, $value in $dark-theme {
+        --#{$name}: #{$value};
+    }
+}
+
+[data-theme="night"] {
+    @each $name, $value in $night-theme {
         --#{$name}: #{$value};
     }
 }

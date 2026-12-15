@@ -1,34 +1,38 @@
 import { createContext, useContext, useEffect, useState } from "react";
 
-export type Theme = 'light' | 'dark';
+// 'night' is a dark theme with a starry sky behind the interface
+export const THEMES = ['light', 'dark', 'night'] as const;
+export type Theme = typeof THEMES[number];
 export type ThemeMode = Theme | 'system';
 
 interface ThemeContextType {
     theme: Theme;          // the theme in use
-    mode: ThemeMode;       // what the user picked (light / dark / follow the system)
-    toggleTheme: () => void;
-    setTheme: (theme: Theme) => void;
+    isDark: boolean;       // dark and night both use light text on dark surfaces
+    mode: ThemeMode;       // what the user picked (a theme, or follow the system)
     setMode: (mode: ThemeMode) => void;
 }
 
 const MODE_KEY = 'themeMode';
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const isTheme = (value: string | null): value is Theme => THEMES.includes(value as Theme);
+
 const systemTheme = (): Theme =>
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 
 const readSavedMode = (): ThemeMode => {
-    const savedMode = localStorage.getItem(MODE_KEY) as ThemeMode | null;
-    if (savedMode === 'light' || savedMode === 'dark' || savedMode === 'system') return savedMode;
+    const savedMode = localStorage.getItem(MODE_KEY);
+    if (savedMode === 'system' || isTheme(savedMode)) return savedMode;
     // older versions only saved "theme"
-    const legacy = localStorage.getItem('theme') as Theme | null;
-    return legacy === 'light' || legacy === 'dark' ? legacy : 'system';
+    const legacy = localStorage.getItem('theme');
+    return isTheme(legacy) ? legacy : 'system';
 };
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     const [mode, setModeState] = useState<ThemeMode>(readSavedMode);
     const [system, setSystem] = useState<Theme>(systemTheme);
     const theme: Theme = mode === 'system' ? system : mode;
+    const isDark = theme !== 'light';
 
     // Follow OS changes while in "system" mode
     useEffect(() => {
@@ -40,9 +44,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
-        document.documentElement.style.colorScheme = theme;
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
         localStorage.setItem('theme', theme);
-    }, [theme]);
+    }, [theme, isDark]);
 
     const setMode = (newMode: ThemeMode) => {
         localStorage.setItem(MODE_KEY, newMode);
@@ -52,10 +56,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     return (
         <ThemeContext.Provider value={{
             theme,
+            isDark,
             mode,
             setMode,
-            setTheme: (newTheme: Theme) => setMode(newTheme),
-            toggleTheme: () => setMode(theme === 'light' ? 'dark' : 'light'),
         }}>
             {children}
         </ThemeContext.Provider>

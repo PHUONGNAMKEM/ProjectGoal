@@ -1,7 +1,7 @@
 import { Button, Col, Form, Input, notification, Row, Segmented, Switch, Upload } from "antd";
 import { useContext, useEffect, useState } from "react";
 import dayjs from "dayjs";
-import { Bell, ImagePlus, KeyRound, Languages, LogOut, Monitor, Moon, Palette, Sun, Trash2, UserRound } from "lucide-react";
+import { Bell, ImagePlus, KeyRound, Languages, LogOut, Monitor, Moon, MoonStar, Palette, Sun, Trash2, UserRound } from "lucide-react";
 import { AuthContext } from "../components/context/auth.context";
 import { ThemeMode, useTheme } from "../components/context/ThemeContext";
 import ApplyColorToAll from "../components/goal/goalAppearance/ApplyColorToAll";
@@ -145,6 +145,7 @@ const SettingPage = () => {
     const themeOptions: { value: ThemeMode; label: string; icon: React.ReactNode }[] = [
         { value: 'light', label: t('theme.light'), icon: <Sun size={15} /> },
         { value: 'dark', label: t('theme.dark'), icon: <Moon size={15} /> },
+        { value: 'night', label: t('theme.night'), icon: <MoonStar size={15} /> },
         { value: 'system', label: t('settings.themeSystem'), icon: <Monitor size={15} /> },
     ];
 
@@ -170,11 +171,12 @@ const SettingPage = () => {
                     <Section icon={<Sun size={18} />} title={t('settings.appearance')} hint={t('settings.appearanceHint')}>
                         <Segmented<ThemeMode>
                             block
+                            className="[&_.ant-segmented-item-label]:max-sm:!px-1"
                             value={mode}
                             onChange={setMode}
                             options={themeOptions.map(option => ({
                                 value: option.value,
-                                label: <span className="inline-flex items-center gap-2 py-1">{option.icon}{option.label}</span>,
+                                label: <span className="inline-flex flex-col items-center gap-1 py-1.5 leading-tight text-center whitespace-normal max-sm:text-xs">{option.icon}{option.label}</span>,
                             }))}
                         />
                     </Section>

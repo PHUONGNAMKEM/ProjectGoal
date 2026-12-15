@@ -10,6 +10,11 @@
   background: var(--background-header);
   border-bottom: 1px solid var(--border-default);
 
+  // see-through header: blur what scrolls under it
+  [data-theme="night"] & {
+    backdrop-filter: blur(10px);
+  }
+
   &__brand {
     display: flex;
     align-items: center;
